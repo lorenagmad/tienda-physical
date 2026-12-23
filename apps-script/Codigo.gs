@@ -24,6 +24,7 @@ const A = { fecha: 1, email: 2, nombre: 3, id: 4, prenda: 5, talla: 6, estado: 7
 /* ------------------------------------------------------------------ */
 
 function doGet() {
+  avisosDeVezEnCuando_();
   const cfg = leerConfig_();
   return json_({
     ok: true,
@@ -131,8 +132,8 @@ function revisarAvisos() {
   const hoja = hoja_(HOJA.avisos), datos = hoja.getDataRange().getValues();
   for (let i = 1; i < datos.length; i++) {
     const r = datos[i];
-    if (r[A.estado - 1] !== 'Pendiente') continue;
-    const f = filas.find(x => x.id === String(r[A.id - 1]) && x.talla === String(r[A.talla - 1]));
+    if (norm_(r[A.estado - 1]) !== 'PENDIENTE' || !r[A.email - 1]) continue;
+    const f = filas.find(x => norm_(x.id) === norm_(r[A.id - 1]) && norm_(x.talla) === norm_(r[A.talla - 1]));
     if (!f || !f.visible || f.stock <= 0) continue;
     const web = cfg['Web de la tienda'] ? `<p><a href="${esc_(cfg['Web de la tienda'])}" style="color:#5f8a00;font-weight:700">Ir a la tienda</a></p>` : '';
     enviar_(cfg, r[A.email - 1], `Ya hay ${f.prenda} en talla ${f.talla}`,
@@ -174,13 +175,32 @@ function revisarStockBajo() {
 
 /** Se ejecuta al editar la hoja (disparador instalable creado por configurar). */
 function alEditar(e) {
-  if (!e || !e.range || e.range.getSheet().getName() !== HOJA.productos) return;
-  revisarStockBajo();
-  revisarAvisos();
+  if (e && e.range && e.range.getSheet().getName() !== HOJA.productos) return;
+  try { revisarStockBajo(); } catch (err) { console.error('Stock bajo: ' + err); }
+  try { revisarAvisos(); } catch (err) { console.error('Avisos: ' + err); }
+}
+
+/** Menú «Tienda» en la hoja, para lanzar los avisos a mano. */
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Tienda')
+    .addItem('Enviar avisos de reposición ahora', 'revisarTodo')
+    .addItem('Enviar correo de prueba', 'probarCorreo')
+    .addItem('Instalar o reparar los disparadores', 'configurar')
+    .addToUi();
+}
+
+/** Cuando alguien abre la web, revisa avisos como mucho cada 2 minutos (por si falla el disparador). */
+function avisosDeVezEnCuando_() {
+  try {
+    const cache = CacheService.getScriptCache();
+    if (cache.get('avisos')) return;
+    cache.put('avisos', '1', 120);
+    revisarAvisos();
+  } catch (err) { console.error('Avisos desde la web: ' + err); }
 }
 
 /** Revisión periódica por si se cambia el stock sin editar a mano (importaciones, móvil sin conexión…). */
-function revisarTodo() { revisarStockBajo(); revisarAvisos(); }
+function revisarTodo() { alEditar(null); }
 
 /** EJECUTA ESTA FUNCIÓN UNA VEZ después de pegar el código: crea los disparadores y pide permisos. */
 function configurar() {
@@ -325,6 +345,7 @@ function guardarConfig_(clave, valor) {
   h.appendRow([clave, valor]);
 }
 
+function norm_(v) { return String(v == null ? '' : v).trim().toUpperCase(); }
 function umbral_(cfg) { return Number(cfg['Umbral de stock bajo']) || 3; }
 function hoja_(n) { const h = SpreadsheetApp.getActive().getSheetByName(n); if (!h) throw new Error('Falta la pestaña ' + n); return h; }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
