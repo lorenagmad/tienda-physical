@@ -1,0 +1,334 @@
+/**
+ * Tienda Physical Trail Run · script de la hoja de cálculo
+ *
+ * Qué hace:
+ *  - Da a la web el catálogo (prendas, tallas y stock) leyendo la pestaña «Productos».
+ *  - Registra cada pedido en «Pedidos», resta el stock y envía tres correos:
+ *    al comprador (pasos para pagar por transferencia), al club y al tesorero.
+ *  - Avisa al club por correo cuando una talla baja de las unidades indicadas en «Config».
+ *  - Guarda en «Avisos» a quien pide que le avisen de una talla agotada y le escribe
+ *    cuando se repone en la hoja.
+ *
+ * Cómo se instala: mira la pestaña «Instrucciones» de la hoja.
+ */
+
+const HOJA = { productos: 'Productos', pedidos: 'Pedidos', avisos: 'Avisos', config: 'Config' };
+
+// Columnas de «Productos» (1 = A)
+const P = { id: 1, prenda: 2, categoria: 3, precio: 4, talla: 5, stock: 6, foto: 7, descripcion: 8, visible: 9, avisoBajo: 10 };
+// Columnas de «Avisos»
+const A = { fecha: 1, email: 2, nombre: 3, id: 4, prenda: 5, talla: 6, estado: 7, avisado: 8 };
+
+/* ------------------------------------------------------------------ */
+/* Web: lectura del catálogo                                          */
+/* ------------------------------------------------------------------ */
+
+function doGet() {
+  const cfg = leerConfig_();
+  return json_({
+    ok: true,
+    actualizado: new Date().toISOString(),
+    umbral: umbral_(cfg),
+    productos: catalogo_()
+  });
+}
+
+function doPost(e) {
+  let datos;
+  try { datos = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'Datos no válidos.' }); }
+  if (datos.web) return json_({ ok: true }); // campo trampa para bots
+  try {
+    if (datos.accion === 'pedido') return json_(registrarPedido_(datos));
+    if (datos.accion === 'aviso') return json_(registrarAviso_(datos));
+    return json_({ ok: false, error: 'Acción desconocida.' });
+  } catch (err) {
+    console.error(err);
+    return json_({ ok: false, error: 'Ha habido un problema al guardar. Inténtalo de nuevo en unos minutos.' });
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Pedidos                                                            */
+/* ------------------------------------------------------------------ */
+
+function registrarPedido_(d) {
+  const nombre = limpiar_(d.nombre, 80), email = limpiar_(d.email, 120).toLowerCase(), telefono = limpiar_(d.telefono, 30);
+  if (!nombre) return { ok: false, error: 'Falta tu nombre.' };
+  if (!emailValido_(email)) return { ok: false, error: 'El correo no parece válido.' };
+  const lineas = Array.isArray(d.lineas) ? d.lineas.slice(0, 40) : [];
+  if (!lineas.length) return { ok: false, error: 'El carrito está vacío.' };
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  let pedido, total = 0, unidades = 0, detalle = [], afectadas = [];
+  const cfg = leerConfig_();
+  try {
+    const hoja = hoja_(HOJA.productos), filas = filasProductos_(hoja);
+    // Comprobar stock de todo antes de tocar nada
+    const faltan = [];
+    lineas.forEach(l => {
+      const cant = Math.max(1, Math.floor(Number(l.cantidad) || 0));
+      const f = filas.find(r => r.id === String(l.id).trim() && r.talla === String(l.talla).trim() && r.visible);
+      if (!f) { faltan.push(`${l.id} talla ${l.talla}`); return; }
+      if (f.stock < cant) { faltan.push(`${f.prenda} talla ${f.talla} (quedan ${f.stock})`); return; }
+      detalle.push({ fila: f, cantidad: cant });
+    });
+    if (faltan.length) return { ok: false, error: 'Ya no hay stock suficiente de: ' + faltan.join(', ') + '. Actualiza tu carrito.', recargar: true };
+
+    const restar = /^s/i.test(String(cfg['Restar stock al hacer el pedido'] || 'SÍ'));
+    detalle.forEach(x => {
+      total += x.cantidad * x.fila.precio;
+      unidades += x.cantidad;
+      if (restar) {
+        x.fila.stock -= x.cantidad;
+        hoja.getRange(x.fila.n, P.stock).setValue(x.fila.stock);
+        afectadas.push(x.fila);
+      }
+    });
+
+    const num = (Number(cfg['Último número de pedido']) || 0) + 1;
+    guardarConfig_('Último número de pedido', num);
+    pedido = String(cfg['Prefijo de pedido'] || 'PHY') + '-' + String(num).padStart(4, '0');
+    const concepto = (pedido + ' ' + nombre).slice(0, 35);
+
+    hoja_(HOJA.pedidos).appendRow([
+      new Date(), pedido, nombre, email, telefono,
+      detalle.map(x => `${x.cantidad} × ${x.fila.prenda} (${x.fila.talla})`).join('\n'),
+      unidades, total, concepto, 'Pendiente de pago', ''
+    ]);
+    SpreadsheetApp.flush();
+
+    correoComprador_(cfg, { pedido, nombre, email, detalle, total, concepto });
+    correoClub_(cfg, { pedido, nombre, email, telefono, detalle, total, concepto });
+    d._concepto = concepto;
+  } finally {
+    lock.releaseLock();
+  }
+  revisarStockBajo();
+  return { ok: true, pedido, total, concepto: d._concepto, email };
+}
+
+/* ------------------------------------------------------------------ */
+/* Avísame cuando haya reposición                                     */
+/* ------------------------------------------------------------------ */
+
+function registrarAviso_(d) {
+  const email = limpiar_(d.email, 120).toLowerCase(), nombre = limpiar_(d.nombre, 80);
+  if (!emailValido_(email)) return { ok: false, error: 'El correo no parece válido.' };
+  const f = filasProductos_(hoja_(HOJA.productos)).find(r => r.id === String(d.id).trim() && r.talla === String(d.talla).trim());
+  if (!f) return { ok: false, error: 'No encuentro esa prenda.' };
+  const hoja = hoja_(HOJA.avisos);
+  const ya = hoja.getDataRange().getValues().slice(1).some(r =>
+    String(r[A.email - 1]).toLowerCase() === email && String(r[A.id - 1]) === f.id && String(r[A.talla - 1]) === f.talla && r[A.estado - 1] === 'Pendiente');
+  if (!ya) hoja.appendRow([new Date(), email, nombre, f.id, f.prenda, f.talla, 'Pendiente', '']);
+  return { ok: true };
+}
+
+/** Escribe a quien esperaba una talla que vuelve a tener stock. */
+function revisarAvisos() {
+  const cfg = leerConfig_();
+  const filas = filasProductos_(hoja_(HOJA.productos));
+  const hoja = hoja_(HOJA.avisos), datos = hoja.getDataRange().getValues();
+  for (let i = 1; i < datos.length; i++) {
+    const r = datos[i];
+    if (r[A.estado - 1] !== 'Pendiente') continue;
+    const f = filas.find(x => x.id === String(r[A.id - 1]) && x.talla === String(r[A.talla - 1]));
+    if (!f || !f.visible || f.stock <= 0) continue;
+    const web = cfg['Web de la tienda'] ? `<p><a href="${esc_(cfg['Web de la tienda'])}" style="color:#5f8a00;font-weight:700">Ir a la tienda</a></p>` : '';
+    enviar_(cfg, r[A.email - 1], `Ya hay ${f.prenda} en talla ${f.talla}`,
+      plantilla_(`¡Ha vuelto!`, `<p>Hola${r[A.nombre - 1] ? ' ' + esc_(r[A.nombre - 1]) : ''}:</p>
+        <p>Nos pediste que te avisáramos: ya tenemos <b>${esc_(f.prenda)}</b> en talla <b>${esc_(f.talla)}</b>
+        (${f.stock} ${f.stock === 1 ? 'unidad' : 'unidades'}).</p>${web}
+        <p>Las unidades no se reservan hasta que haces el pedido en la web.</p>`));
+    hoja.getRange(i + 1, A.estado).setValue('Avisado');
+    hoja.getRange(i + 1, A.avisado).setValue(new Date());
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Stock bajo                                                         */
+/* ------------------------------------------------------------------ */
+
+/** Avisa al club (una vez) de cada talla que baja del umbral o se agota. */
+function revisarStockBajo() {
+  const cfg = leerConfig_(), u = umbral_(cfg);
+  const hoja = hoja_(HOJA.productos), filas = filasProductos_(hoja);
+  const nuevas = [];
+  filas.forEach(f => {
+    const marcado = f.avisoBajo !== '' && f.avisoBajo !== null;
+    if (f.stock < u && !marcado) { nuevas.push(f); hoja.getRange(f.n, P.avisoBajo).setValue(new Date()); }
+    if (f.stock >= u && marcado) hoja.getRange(f.n, P.avisoBajo).clearContent();
+  });
+  if (!nuevas.length) return;
+  const filasHtml = nuevas.map(f => `<tr><td style="padding:6px 10px">${esc_(f.prenda)}</td><td style="padding:6px 10px">${esc_(f.talla)}</td>
+    <td style="padding:6px 10px;font-weight:700;color:${f.stock ? '#5f8a00' : '#b0204f'}">${f.stock ? 'Quedan ' + f.stock : 'Agotada'}</td></tr>`).join('');
+  enviar_(cfg, destinosClub_(cfg), `Stock bajo: ${nuevas.length} ${nuevas.length === 1 ? 'talla' : 'tallas'} con menos de ${u} unidades`,
+    plantilla_('Stock bajo', `<p>Estas tallas tienen menos de ${u} unidades:</p>
+      <table style="border-collapse:collapse;font-size:15px">${filasHtml}</table>
+      <p>Cuando repongas, cambia el número en la columna «Stock» de la pestaña «Productos». La web se actualiza sola.</p>`));
+}
+
+/* ------------------------------------------------------------------ */
+/* Disparadores                                                       */
+/* ------------------------------------------------------------------ */
+
+/** Se ejecuta al editar la hoja (disparador instalable creado por configurar). */
+function alEditar(e) {
+  if (!e || !e.range || e.range.getSheet().getName() !== HOJA.productos) return;
+  revisarStockBajo();
+  revisarAvisos();
+}
+
+/** Revisión periódica por si se cambia el stock sin editar a mano (importaciones, móvil sin conexión…). */
+function revisarTodo() { revisarStockBajo(); revisarAvisos(); }
+
+/** EJECUTA ESTA FUNCIÓN UNA VEZ después de pegar el código: crea los disparadores y pide permisos. */
+function configurar() {
+  const ss = SpreadsheetApp.getActive();
+  ScriptApp.getProjectTriggers().forEach(t => {
+    if (['alEditar', 'revisarTodo'].includes(t.getHandlerFunction())) ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('alEditar').forSpreadsheet(ss).onEdit().create();
+  ScriptApp.newTrigger('revisarTodo').timeBased().everyHours(1).create();
+  revisarStockBajo();
+  SpreadsheetApp.getUi && ss.toast('Listo: disparadores creados.', 'Tienda Physical', 5);
+}
+
+/** Prueba de correo: envía un mensaje al club y al tesorero. */
+function probarCorreo() {
+  const cfg = leerConfig_();
+  enviar_(cfg, destinosClub_(cfg), 'Prueba de la tienda Physical', plantilla_('Prueba', '<p>Si lees esto, los correos de la tienda funcionan.</p>'));
+}
+
+/* ------------------------------------------------------------------ */
+/* Correos                                                            */
+/* ------------------------------------------------------------------ */
+
+function correoComprador_(cfg, p) {
+  const dias = Number(cfg['Plazo de pago (días)']) || 5;
+  const html = plantilla_(`Pedido ${p.pedido}`, `
+    <p>Hola ${esc_(p.nombre)}:</p>
+    <p>Hemos recibido tu pedido de ropa del club. Te reservamos las prendas durante <b>${dias} días</b>.</p>
+    ${tablaPedido_(p.detalle, p.total)}
+    <h3 style="margin:24px 0 8px">Cómo pagar</h3>
+    <p>Haz una transferencia con estos datos:</p>
+    <table style="border-collapse:collapse;font-size:15px">
+      <tr><td style="padding:4px 12px 4px 0;color:#666">Titular</td><td><b>${esc_(cfg['Titular de la cuenta'] || '')}</b></td></tr>
+      <tr><td style="padding:4px 12px 4px 0;color:#666">IBAN</td><td><b>${esc_(cfg['IBAN'] || '')}</b></td></tr>
+      ${cfg['Banco'] ? `<tr><td style="padding:4px 12px 4px 0;color:#666">Banco</td><td>${esc_(cfg['Banco'])}</td></tr>` : ''}
+      <tr><td style="padding:4px 12px 4px 0;color:#666">Importe</td><td><b>${euros_(p.total)}</b></td></tr>
+      <tr><td style="padding:4px 12px 4px 0;color:#666">Concepto</td><td><b style="background:#eef6d6;padding:2px 6px">${esc_(p.concepto)}</b></td></tr>
+    </table>
+    <p>Escribe el concepto tal cual: así sabemos que el pago es tuyo.</p>
+    <p>Cuando hayas hecho la transferencia, responde a este correo con el justificante. Te avisaremos para recoger las prendas.</p>`);
+  enviar_(cfg, p.email, `Tu pedido ${p.pedido} · ${cfg['Nombre del club'] || 'Physical Trail Run'}`, html);
+}
+
+function correoClub_(cfg, p) {
+  const html = plantilla_(`Nuevo pedido ${p.pedido}`, `
+    <table style="border-collapse:collapse;font-size:15px">
+      <tr><td style="padding:4px 12px 4px 0;color:#666">Nombre</td><td><b>${esc_(p.nombre)}</b></td></tr>
+      <tr><td style="padding:4px 12px 4px 0;color:#666">Correo</td><td>${esc_(p.email)}</td></tr>
+      ${p.telefono ? `<tr><td style="padding:4px 12px 4px 0;color:#666">Teléfono</td><td>${esc_(p.telefono)}</td></tr>` : ''}
+      <tr><td style="padding:4px 12px 4px 0;color:#666">Concepto</td><td><b>${esc_(p.concepto)}</b></td></tr>
+    </table>
+    ${tablaPedido_(p.detalle, p.total)}
+    <p><b>Pendiente de pago.</b> Cuando llegue una transferencia con ese concepto, cambia el estado del pedido a «Pagado» en la pestaña «Pedidos».</p>`);
+  enviar_(cfg, destinosClub_(cfg), `Nuevo pedido ${p.pedido} · ${p.nombre} · ${euros_(p.total)}`, html, p.email);
+}
+
+function tablaPedido_(detalle, total) {
+  const filas = detalle.map(x => `<tr>
+      <td style="padding:8px 10px;border-bottom:1px solid #e5e5e0">${x.cantidad} × ${esc_(x.fila.prenda)}</td>
+      <td style="padding:8px 10px;border-bottom:1px solid #e5e5e0">Talla ${esc_(x.fila.talla)}</td>
+      <td style="padding:8px 10px;border-bottom:1px solid #e5e5e0;text-align:right">${euros_(x.cantidad * x.fila.precio)}</td></tr>`).join('');
+  return `<table style="border-collapse:collapse;width:100%;max-width:520px;font-size:15px">${filas}
+    <tr><td colspan="2" style="padding:10px;font-weight:700">Total</td><td style="padding:10px;text-align:right;font-weight:700">${euros_(total)}</td></tr></table>`;
+}
+
+function plantilla_(titulo, cuerpo) {
+  return `<div style="font-family:Arial,Helvetica,sans-serif;color:#111;max-width:600px">
+    <div style="background:#111;color:#fff;padding:18px 22px;border-bottom:6px solid #95c31a">
+      <div style="font-size:13px;letter-spacing:3px;color:#95c31a;font-weight:700">PHYSICAL TRAIL RUN</div>
+      <div style="font-size:24px;font-weight:700;margin-top:4px">${titulo}</div></div>
+    <div style="padding:18px 22px;font-size:15px;line-height:1.5">${cuerpo}</div></div>`;
+}
+
+function enviar_(cfg, para, asunto, html, responderA) {
+  if (!para) return;
+  MailApp.sendEmail({
+    to: para, subject: asunto, htmlBody: html,
+    name: String(cfg['Nombre del club'] || 'Physical Trail Run'),
+    replyTo: responderA || String(cfg['Email del club'] || '')
+  });
+}
+
+function destinosClub_(cfg) {
+  return [cfg['Email del club'], cfg['Email del tesorero']].map(x => String(x || '').trim()).filter(Boolean).join(',');
+}
+
+/* ------------------------------------------------------------------ */
+/* Utilidades                                                         */
+/* ------------------------------------------------------------------ */
+
+function catalogo_() {
+  const filas = filasProductos_(hoja_(HOJA.productos)).filter(f => f.visible);
+  const mapa = new Map();
+  filas.forEach(f => {
+    if (!mapa.has(f.id)) mapa.set(f.id, { id: f.id, prenda: f.prenda, categoria: f.categoria, precio: f.precio, foto: f.foto, descripcion: f.descripcion, tallas: [] });
+    const p = mapa.get(f.id);
+    ['prenda', 'categoria', 'foto', 'descripcion'].forEach(k => { if (!p[k] && f[k]) p[k] = f[k]; });
+    if (!p.precio && f.precio) p.precio = f.precio;
+    p.tallas.push({ talla: f.talla, stock: f.stock });
+  });
+  return Array.from(mapa.values());
+}
+
+function filasProductos_(hoja) {
+  const v = hoja.getDataRange().getValues();
+  const out = [];
+  for (let i = 1; i < v.length; i++) {
+    const r = v[i], id = String(r[P.id - 1]).trim();
+    if (!id) continue;
+    out.push({
+      n: i + 1, id,
+      prenda: String(r[P.prenda - 1]).trim(),
+      categoria: String(r[P.categoria - 1]).trim(),
+      precio: Number(r[P.precio - 1]) || 0,
+      talla: String(r[P.talla - 1]).trim() || 'Única',
+      stock: Math.max(0, Math.floor(Number(r[P.stock - 1]) || 0)),
+      foto: fotoUrl_(String(r[P.foto - 1]).trim()),
+      descripcion: String(r[P.descripcion - 1]).trim(),
+      visible: !/^no$/i.test(String(r[P.visible - 1]).trim()),
+      avisoBajo: r[P.avisoBajo - 1]
+    });
+  }
+  return out;
+}
+
+/** Convierte un enlace de Google Drive en una imagen que la web puede mostrar. */
+function fotoUrl_(u) {
+  if (!u) return '';
+  const m = u.match(/\/d\/([\w-]{20,})/) || u.match(/[?&]id=([\w-]{20,})/);
+  return m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1000` : u;
+}
+
+function leerConfig_() {
+  const o = {};
+  hoja_(HOJA.config).getDataRange().getValues().forEach(r => { if (r[0]) o[String(r[0]).trim()] = r[1]; });
+  return o;
+}
+
+function guardarConfig_(clave, valor) {
+  const h = hoja_(HOJA.config), v = h.getDataRange().getValues();
+  for (let i = 0; i < v.length; i++) if (String(v[i][0]).trim() === clave) { h.getRange(i + 1, 2).setValue(valor); return; }
+  h.appendRow([clave, valor]);
+}
+
+function umbral_(cfg) { return Number(cfg['Umbral de stock bajo']) || 3; }
+function hoja_(n) { const h = SpreadsheetApp.getActive().getSheetByName(n); if (!h) throw new Error('Falta la pestaña ' + n); return h; }
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function limpiar_(s, max) { return String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, max); }
+function emailValido_(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e); }
+function esc_(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function euros_(n) { return (Math.round(n * 100) / 100).toFixed(2).replace('.', ',') + ' €'; }

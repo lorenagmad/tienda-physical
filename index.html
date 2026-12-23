@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tienda del club</title>
+<meta name="claude:search" content="Tienda informativa de la ropa de un club de trail running: catálogo de prendas con foto, tallas disponibles y aviso de últimas unidades, carrito y validación de pedido con pago por transferencia, y botón para pedir aviso cuando se repone una talla agotada. Estilo negro y verde con letra de estarcido. Parecido a una tienda online o catálogo de merchandising.">
+<style>
+@font-face{font-family:BSS;font-weight:800;src:url(fonts/big-shoulders-stencil-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:BSS;font-weight:900;src:url(fonts/big-shoulders-stencil-latin-900-normal.woff2) format('woff2')}
+@font-face{font-family:Mont;font-weight:500;src:url(fonts/montserrat-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Mont;font-weight:700;src:url(fonts/montserrat-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:Mont;font-weight:800;src:url(fonts/montserrat-latin-800-normal.woff2) format('woff2')}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0f0f);--ink:light-dark(#111111,#f4f4ef);--soft:light-dark(#5d5f57,#a9aba2);--line:light-dark(#e2e3dc,#2c2d29);--panel:light-dark(#f4f4ef,#191a17);--green:#95c31a;--gdeep:light-dark(#4f7500,#b5e04a);--warn:light-dark(#9a1f45,#ff8fb4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 Mont,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.05}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+button,input{font:inherit}
+button{cursor:pointer}
+.btn{font-weight:700;min-height:44px;padding:10px 20px;border-radius:999px;border:2px solid var(--ink);background:var(--ink);color:var(--bg)}
+.btn.go{background:var(--green);border-color:var(--green);color:#111}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+input[type=text],input[type=email],input[type=tel]{width:100%;min-height:46px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.bar{position:sticky;top:0;z-index:20;background:#111;color:#f4f4ef;border-bottom:4px solid var(--green)}
+.bar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:68px}
+.bar img{height:44px;width:auto;display:block}
+.bar .brand{display:flex;align-items:center;gap:14px;color:inherit;text-decoration:none}
+.bar .brand span{font:800 13px Mont,sans-serif;letter-spacing:.2em;color:var(--green)}
+.cartbtn{display:flex;align-items:center;gap:10px;background:var(--green);color:#111;border:0;border-radius:999px;min-height:44px;padding:8px 18px 8px 14px;font-weight:800}
+.cartbtn svg{width:22px;height:22px}
+.cartbtn b{background:#111;color:var(--green);border-radius:999px;min-width:26px;height:26px;display:grid;place-items:center;font-size:14px;padding:0 6px}
+.hero{background:#111;color:#f4f4ef}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:28px;align-items:end;padding-block:34px 40px}
+.hero h1{font:900 clamp(52px,9vw,104px)/.95 BSS,Impact,sans-serif}
+.hero h1 em{font-style:normal;color:var(--green)}
+.hero p{color:#d6d6ce;max-width:36em;margin:16px 0 0;font-size:17px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.steps li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;font-weight:700}
+.steps i{font:900 30px BSS,Impact,sans-serif;font-style:normal;color:#111;background:var(--green);border-radius:10px;width:44px;height:44px;display:grid;place-items:center}
+.demo{margin-top:18px;font-size:13px;color:#a9aba2}
+@media(max-width:760px){.hero .wrap{grid-template-columns:1fr}.bar .brand span{display:none}.filters{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.chip{flex:none}}
+</style>
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="#tienda"><img src="img/logo-dark.png" alt="Physical Trail Run"><span>TIENDA DEL CLUB</span></a>
+    <button class="cartbtn" id="opencart" type="button" aria-label="Abrir carrito">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="miter"><path d="M3 4h3l2.2 11h10.3L21 7H7"/><circle cx="10" cy="19.5" r="1.6" fill="currentColor"/><circle cx="17" cy="19.5" r="1.6" fill="currentColor"/></svg>
+      Carrito <b id="count">0</b>
+    </button>
+  </div>
+</header>
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <h1>La ropa <em>del club</em></h1>
+      <p>Consulta las prendas que tenemos en stock, elige tu talla y valida tu pedido. No se paga en la web: te llega un correo con los datos para hacer una transferencia al club.</p>
+      <p class="demo" id="demo">Boceto con prendas de ejemplo: todavía no está conectado a la hoja de cálculo ni envía correos.</p>
+    </div>
+    <ol class="steps">
+      <li><i>1</i>Elige prenda y talla</li>
+      <li><i>2</i>Valida tu pedido</li>
+      <li><i>3</i>Paga por transferencia con el concepto que te enviamos</li>
+    </ol>
+  </div>
+</section>
+
+<style>
+main{padding-block:28px 60px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.chip{min-height:44px;padding:8px 18px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.status{color:var(--soft);font-size:14px;margin:0 0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:22px}
+.card{background:var(--panel);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.ph{position:relative;aspect-ratio:1/1;background:light-dark(#e9eae3,#22231f);display:grid;place-items:center}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph svg{width:70%;height:70%}
+.badge{position:absolute;top:12px;left:12px;font:800 13px Mont,sans-serif;padding:5px 12px;border-radius:999px;background:var(--green);color:#111}
+.badge.out{background:#111;color:#f4f4ef}
+.body{padding:16px 18px 18px;display:grid;gap:12px;flex:1;align-content:start}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.top h3{font:800 18px/1.25 Mont,sans-serif}
+.price{font:900 30px/1 BSS,Impact,sans-serif;white-space:nowrap}
+.desc{margin:0;color:var(--soft);font-size:14px}
+.sizes{display:flex;flex-wrap:wrap;gap:8px}
+.sz{min-width:52px;min-height:44px;padding:6px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:800}
+.sz[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.sz.out{color:var(--soft);text-decoration:line-through;background:transparent;border-style:dashed}
+.sz.out[aria-pressed=true]{text-decoration:line-through;border-style:solid}
+.low{margin:0;font-weight:700;font-size:14px;color:var(--gdeep);display:flex;gap:8px;align-items:start}
+.low::before{content:"";flex:none;width:10px;height:10px;margin-top:5px;background:var(--green);transform:rotate(45deg)}
+.buy{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center}
+.qty{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:999px;background:var(--bg)}
+.qty button{width:44px;height:44px;border:0;background:transparent;color:var(--ink);font-weight:800;font-size:20px}
+.qty button:disabled{opacity:.3}
+.qty span{min-width:22px;text-align:center;font-weight:800}
+.buy .btn{white-space:nowrap;padding-inline:12px}
+.hint{margin:0;font-size:13px;color:var(--soft)}
+.notify{display:grid;gap:8px;background:var(--bg);border-radius:12px;padding:12px;border:1.5px dashed var(--line)}
+.notify p{margin:0;font-size:14px}
+.notify form{display:flex;gap:8px;flex-wrap:wrap}
+.notify input{flex:1 1 160px}
+.ok{color:var(--gdeep);font-weight:700}
+.err{color:var(--warn);font-weight:700}
+</style>
+<main class="wrap" id="tienda">
+  <div class="filters" id="filters" role="group" aria-label="Categorías"></div>
+  <p class="status" id="status" role="status">Cargando prendas…</p>
+  <div class="grid" id="grid"></div>
+</main>
+
+<style>
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:30;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--bg);z-index:31;transform:translateX(100%);transition:transform .25s,visibility .25s;display:flex;flex-direction:column;visibility:hidden}
+.drawer.on{transform:none;visibility:visible;box-shadow:-10px 0 40px rgba(0,0,0,.25)}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;background:#111;color:#f4f4ef;border-bottom:4px solid var(--green)}
+.dh h2{font:900 34px BSS,Impact,sans-serif}
+.dh button{background:transparent;color:inherit;border:0;width:44px;height:44px;font-size:26px}
+.db{padding:18px 20px;overflow:auto;flex:1;display:grid;gap:16px;align-content:start}
+.line{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.line .mini{width:64px;height:64px;border-radius:10px;background:light-dark(#e9eae3,#22231f);display:grid;place-items:center;overflow:hidden}
+.line .mini svg{width:80%;height:80%}.line .mini img{width:100%;height:100%;object-fit:cover}
+.line b{display:block;font-size:15px}
+.line small{color:var(--soft)}
+.line .qty{margin-top:6px;width:max-content}
+.line .qty button{width:38px;height:38px}
+.line .rm{background:none;border:0;color:var(--soft);text-decoration:underline;min-height:44px;font-size:14px}
+.line .sub{font:900 24px BSS,Impact,sans-serif;text-align:right}
+.total{display:flex;justify-content:space-between;align-items:baseline;font-weight:800}
+.total span:last-child{font:900 40px BSS,Impact,sans-serif}
+.co{display:grid;gap:12px}
+.co label{display:grid;gap:4px;font-weight:700;font-size:15px}
+.co label small{font-weight:500;color:var(--soft)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.empty{color:var(--soft);text-align:center;padding:30px 0}
+.done{display:grid;gap:14px;text-align:left}
+.done .tick{width:64px;height:64px;border-radius:50%;background:var(--green);display:grid;place-items:center}
+.done h3{font:900 40px BSS,Impact,sans-serif}
+.concept{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--panel);border-radius:12px;padding:12px 14px}
+.concept code{font:800 18px Mont,sans-serif;overflow-wrap:anywhere}
+</style>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="h-cart" aria-hidden="true" inert>
+  <div class="dh"><h2 id="h-cart">Tu carrito</h2><button type="button" id="closecart" aria-label="Cerrar carrito">×</button></div>
+  <div class="db" id="cartbody"></div>
+</aside>
+
+<style>
+footer{background:#111;color:#a9aba2;font-size:14px;padding:28px 0 40px}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:center}
+footer img{height:56px;width:auto}
+</style>
+<footer>
+  <div class="wrap">
+    <img src="img/logo-dark.png" alt="Physical Trail Run">
+    <p>Tienda informativa: no se cobra nada en la web. Dudas: <span id="mail">info@physicaltrain3ing.com</span></p>
+  </div>
+</footer>
+
+<script>
+{
+/* Pega aquí la URL de la aplicación web de Apps Script (termina en /exec). Vacía = boceto con datos de ejemplo. */
+const API_URL = '';
+const DEMO = !API_URL;
+const REFRESCO_MIN = 5;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const euros = n => (Math.round(n*100)/100).toFixed(2).replace('.', ',').replace(/,00$/, '') + ' €';
+
+/* ---------- prendas de ejemplo (mismas que la hoja) ---------- */
+const EJEMPLO = [
+  {id:'P01', prenda:'Camiseta técnica Physical', categoria:'Camisetas', precio:18, descripcion:'Tejido transpirable con el logo del club en el pecho.', tallas:[['XS',0],['S',4],['M',2],['L',6],['XL',1]]},
+  {id:'P02', prenda:'Camiseta de tirantes', categoria:'Camisetas', precio:16, descripcion:'Corte holgado para los días de calor.', tallas:[['S',3],['M',5],['L',0],['XL',2]]},
+  {id:'P03', prenda:'Sudadera con capucha', categoria:'Sudaderas', precio:32, descripcion:'Algodón grueso, bolsillo canguro.', tallas:[['S',2],['M',4],['L',4],['XL',0]]},
+  {id:'P04', prenda:'Cortavientos trail', categoria:'Chaquetas', precio:45, descripcion:'Ligero, plegable en su propio bolsillo.', tallas:[['S',1],['M',3],['L',2]]},
+  {id:'P05', prenda:'Gorra running', categoria:'Accesorios', precio:14, descripcion:'Visera curva y cierre ajustable.', tallas:[['Única',7]]},
+  {id:'P06', prenda:'Braga de cuello', categoria:'Accesorios', precio:10, descripcion:'Tubular multiusos.', tallas:[['Única',2]]},
+  {id:'P07', prenda:'Calcetines trail', categoria:'Accesorios', precio:9, descripcion:'Refuerzo en talón y puntera.', tallas:[['35-38',5],['39-42',0],['43-46',3]]},
+  {id:'P08', prenda:'Mallas cortas', categoria:'Mallas', precio:22, descripcion:'Con bolsillo trasero para geles.', tallas:[['S',0],['M',0],['L',0]]}
+].map(p => ({...p, foto:'', tallas:p.tallas.map(([talla,stock])=>({talla,stock}))}));
+
+/* ---------- dibujos provisionales hasta tener fotos ---------- */
+const S = 'stroke="currentColor" stroke-width="5" stroke-linejoin="miter" stroke-miterlimit="8"';
+const F = 'fill="#95c31a"';
+const DIB = {
+  tee: `<path ${F} ${S} d="M62 40 84 30q16 14 32 0l22 10 34 32-22 22-12-10v96H62V84L50 94 28 72z"/><path ${S} fill="none" d="M84 30q16 22 32 0"/>`,
+  tank: `<path ${F} ${S} d="M72 30h14q14 34 28 0h14l4 40q14 12 14 30v80H54v-80q0-18 14-30z"/>`,
+  hoodie: `<path ${F} ${S} d="M60 50 38 64 26 156l22 4 14-66v86h76V94l14 66 22-4-12-92-22-14z"/><path ${F} ${S} d="M76 52q4-40 24-40t24 40q-24 16-48 0z"/><path ${S} fill="none" d="M76 126h48l8 30H68z"/>`,
+  jacket: `<path ${F} ${S} d="M62 40 84 32h32l22 8 22 14 12 102-22 4-14-66v86H62V94l-14 66-22-4 12-102z"/><path ${S} fill="none" d="M100 36v144M84 32l16 18 16-18"/>`,
+  cap: `<path ${F} ${S} d="M44 128q0-64 64-66 52 2 54 66z"/><path ${F} ${S} d="M108 128h80l-10 16H108z"/><path ${S} fill="none" d="M108 62v66"/>`,
+  tube: `<path ${F} ${S} d="M64 44h72v112H64z"/><path ${S} fill="none" d="M64 84l24 14 24-14 24 14M64 112l24 14 24-14 24 14"/>`,
+  socks: `<path ${F} ${S} d="M80 26h40v100l40 18q16 8 8 26l-8 6-74-24q-10-4-10-16z"/><path ${S} fill="none" d="M80 46h40M80 60h40"/>`,
+  shorts: `<path ${F} ${S} d="M48 52h104l12 108h-50l-14-62-14 62H36z"/><path ${S} fill="none" d="M48 70h104"/>`
+};
+function dibujo(nombre){
+  const n = nombre.toLowerCase();
+  const k = /tirante/.test(n) ? 'tank' : /sudadera/.test(n) ? 'hoodie' : /cortaviento|chaqueta|chubasquero/.test(n) ? 'jacket' : /gorra|visera/.test(n) ? 'cap'
+    : /braga|tubular|buff/.test(n) ? 'tube' : /calcet/.test(n) ? 'socks' : /malla|pantal/.test(n) ? 'shorts' : 'tee';
+  return `<svg viewBox="0 0 200 200" aria-hidden="true">${DIB[k]}</svg>`;
+}
+const imagen = p => p.foto && /^https:\/\//.test(p.foto)
+  ? `<img src="${esc(p.foto)}" alt="${esc(p.prenda)}" loading="lazy" onerror="this.replaceWith(document.createRange().createContextualFragment(this.dataset.alt))" data-alt="${esc(dibujo(p.prenda))}">`
+  : dibujo(p.prenda);
+
+/* ---------- estado ---------- */
+let productos = [], umbral = 3, filtro = 'Todo', sel = {}, cant = {}, aviso = null, carrito = [], vista = 'carrito', ultimo = null, demoNum = 0;
+const hot = window.claude && window.claude.hot;
+const guardar = () => { try { localStorage.setItem('physical-carrito', JSON.stringify(carrito)); } catch(e){} };
+const stockDe = (id, talla) => { const p = productos.find(x=>x.id===id); const t = p && p.tallas.find(x=>x.talla===talla); return t ? t.stock : 0; };
+const enCarrito = (id, talla) => carrito.filter(l=>l.id===id && l.talla===talla).reduce((s,l)=>s+l.cantidad, 0);
+
+async function api(datos){
+  if (DEMO){
+    await new Promise(r=>setTimeout(r, 600));
+    if (datos.accion === 'pedido'){
+      for (const l of datos.lineas) if (stockDe(l.id,l.talla) < l.cantidad) return {ok:false, error:'Ya no hay stock suficiente de alguna prenda.'};
+      datos.lineas.forEach(l=>{ const t = productos.find(p=>p.id===l.id).tallas.find(t=>t.talla===l.talla); t.stock -= l.cantidad; });
+      const pedido = 'PHY-' + String(++demoNum).padStart(4,'0');
+      return {ok:true, pedido, concepto:(pedido+' '+datos.nombre).slice(0,35), total: datos.lineas.reduce((s,l)=>s+l.cantidad*productos.find(p=>p.id===l.id).precio,0), email:datos.email};
+    }
+    return {ok:true};
+  }
+  const r = await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(datos)});
+  return r.json();
+}
+
+async function cargar(){
+  try {
+    if (DEMO){ if (!productos.length) productos = structuredClone(EJEMPLO); }
+    else {
+      const r = await fetch(API_URL + '?t=' + Date.now()); const d = await r.json();
+      if (!d.ok) throw new Error('respuesta');
+      productos = d.productos; umbral = d.umbral || 3;
+    }
+    // ajustar el carrito si ha bajado el stock
+    carrito = carrito.filter(l=>productos.some(p=>p.id===l.id && p.tallas.some(t=>t.talla===l.talla)));
+    carrito.forEach(l=>{ l.cantidad = Math.min(l.cantidad, stockDe(l.id,l.talla)); }); carrito = carrito.filter(l=>l.cantidad>0);
+    const hora = new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+    $('status').textContent = DEMO ? 'Prendas de ejemplo.' : `Stock actualizado a las ${hora}.`;
+  } catch(e){
+    $('status').textContent = productos.length ? 'No se ha podido actualizar el stock; se muestran los últimos datos.' : 'No se ha podido cargar la tienda. Prueba a recargar la página en un rato.';
+  }
+  pintar(); pintarCarrito();
+}
+
+/* ---------- catálogo ---------- */
+function pintar(){
+  const cats = ['Todo', ...new Set(productos.map(p=>p.categoria).filter(Boolean))];
+  if (!cats.includes(filtro)) filtro = 'Todo';
+  $('filters').innerHTML = cats.map(c=>`<button type="button" class="chip" data-cat="${esc(c)}" aria-pressed="${c===filtro}">${esc(c)}</button>`).join('');
+  const lista = productos.filter(p=>filtro==='Todo' || p.categoria===filtro);
+  $('grid').innerHTML = lista.map(tarjeta).join('') || '<p class="status">No hay prendas en esta categoría.</p>';
+}
+function tarjeta(p){
+  const total = p.tallas.reduce((s,t)=>s+t.stock,0), unica = p.tallas.length===1;
+  if (unica && !sel[p.id]) sel[p.id] = p.tallas[0].talla;
+  const s = sel[p.id], st = s ? stockDe(p.id,s) : 0, libre = s ? st - enCarrito(p.id,s) : 0, q = Math.max(1, Math.min(cant[p.id]||1, Math.max(1,libre)));
+  const pocas = p.tallas.filter(t=>t.stock>0 && t.stock<umbral);
+  const badge = total===0 ? '<span class="badge out">Agotada</span>' : pocas.length ? '<span class="badge">Últimas unidades</span>' : '';
+  const low = pocas.length ? `<p class="low">${pocas.map(t=>`${unica ? 'Solo' : ''} ${unica ? (t.stock===1?'queda':'quedan') : (t.stock===1?'Queda':'Quedan')} ${t.stock} ${unica ? '' : 'en talla '+esc(t.talla)}`.replace(/\s+/g,' ').trim()).join(' · ')}</p>` : '';
+  const sizes = unica && p.tallas[0].talla==='Única' ? `<p class="hint">Talla única</p>` :
+    `<div class="sizes" role="group" aria-label="Talla">${p.tallas.map(t=>`<button type="button" class="sz${t.stock?'':' out'}" data-id="${esc(p.id)}" data-t="${esc(t.talla)}" aria-pressed="${t.talla===s}" ${t.stock?'':`aria-label="${esc(t.talla)}, agotada"`}>${esc(t.talla)}</button>`).join('')}</div>`;
+  let accion;
+  if (s && st===0){
+    const a = aviso && aviso.id===p.id && aviso.talla===s ? aviso : null;
+    accion = `<div class="notify"><p>${unica ? 'Agotada' : `La talla <b>${esc(s)}</b> está agotada`}. Déjanos tu correo y te avisamos cuando la repongamos.</p>
+      ${a && a.ok ? `<p class="ok">Hecho: te escribiremos a ${esc(a.email)}.</p>` :
+      `<form data-aviso="${esc(p.id)}" data-t="${esc(s)}"><input type="email" name="email" required placeholder="tu@correo.com" aria-label="Tu correo" value="${esc(a&&a.email||'')}"><button class="btn" type="submit" ${a&&a.enviando?'disabled':''}>Avísame</button></form>
+      ${a && a.error ? `<p class="err">${esc(a.error)}</p>` : ''}`}</div>`;
+  } else {
+    accion = `<div class="buy">
+      <div class="qty"><button type="button" data-q="-1" data-id="${esc(p.id)}" aria-label="Una menos" ${!s||q<=1?'disabled':''}>−</button><span>${q}</span><button type="button" data-q="1" data-id="${esc(p.id)}" aria-label="Una más" ${!s||q>=libre?'disabled':''}>+</button></div>
+      <button type="button" class="btn go" data-add="${esc(p.id)}" ${!s||libre<1?'disabled':''}>${!s ? 'Elige talla' : libre<1 ? 'En el carrito' : 'Añadir'}</button></div>`;
+  }
+  return `<article class="card">
+    <div class="ph">${imagen(p)}${badge}</div>
+    <div class="body">
+      <div class="top"><h3>${esc(p.prenda)}</h3><span class="price">${euros(p.precio)}</span></div>
+      ${p.descripcion ? `<p class="desc">${esc(p.descripcion)}</p>` : ''}
+      ${sizes}${low}${accion}
+    </div></article>`;
+}
+
+$('filters').addEventListener('click', e=>{ const b=e.target.closest('[data-cat]'); if(!b) return; filtro=b.dataset.cat; pintar(); });
+$('grid').addEventListener('click', e=>{
+  const sz = e.target.closest('.sz');
+  if (sz){ sel[sz.dataset.id] = sz.dataset.t; cant[sz.dataset.id] = 1; if (aviso && aviso.id===sz.dataset.id && !aviso.ok) aviso=null; pintar(); return; }
+  const qb = e.target.closest('[data-q]');
+  if (qb){ const id = qb.dataset.id; cant[id] = Math.max(1, (cant[id]||1) + +qb.dataset.q); pintar(); return; }
+  const add = e.target.closest('[data-add]');
+  if (add){
+    const id = add.dataset.add, t = sel[id]; if (!t) return;
+    const libre = stockDe(id,t) - enCarrito(id,t), n = Math.min(cant[id]||1, libre); if (n<1) return;
+    const l = carrito.find(x=>x.id===id && x.talla===t); if (l) l.cantidad += n; else carrito.push({id, talla:t, cantidad:n});
+    cant[id] = 1; guardar(); pintar(); pintarCarrito();
+    add.textContent = 'Añadida ✓';
+    const c = $('count'); c.animate && c.animate([{transform:'scale(1.4)'},{transform:'scale(1)'}],{duration:300});
+  }
+});
+$('grid').addEventListener('submit', async e=>{
+  const f = e.target.closest('form[data-aviso]'); if (!f) return; e.preventDefault();
+  const email = f.email.value.trim(), id = f.dataset.aviso, talla = f.dataset.t;
+  aviso = {id, talla, email, enviando:true}; pintar();
+  try { const r = await api({accion:'aviso', email, id, talla}); aviso = r.ok ? {id,talla,email,ok:true} : {id,talla,email,error:r.error||'No se ha podido guardar.'}; }
+  catch(err){ aviso = {id,talla,email,error:'Sin conexión. Inténtalo de nuevo.'}; }
+  pintar();
+});
+
+/* ---------- carrito ---------- */
+function abrir(on){
+  $('drawer').classList.toggle('on', on); $('scrim').classList.toggle('on', on); $('drawer').setAttribute('aria-hidden', String(!on)); $('drawer').inert = !on;
+  if (on){ if (vista==='hecho' && !carrito.length) {} ; setTimeout(()=>$('closecart').focus(), 50); } else $('opencart').focus();
+}
+$('opencart').addEventListener('click', ()=>{ if (vista==='hecho' && carrito.length) vista='carrito'; pintarCarrito(); abrir(true); });
+$('closecart').addEventListener('click', ()=>abrir(false));
+$('scrim').addEventListener('click', ()=>abrir(false));
+document.addEventListener('keydown', e=>{ if (e.key==='Escape' && $('drawer').classList.contains('on')) abrir(false); });
+
+function pintarCarrito(){
+  const n = carrito.reduce((s,l)=>s+l.cantidad,0); $('count').textContent = n;
+  const body = $('cartbody');
+  if (vista==='hecho' && ultimo){
+    body.innerHTML = `<div class="done">
+      <div class="tick"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#111" stroke-width="3"><path d="M5 12.5 10 17 19 7"/></svg></div>
+      <h3>Pedido ${esc(ultimo.pedido)} registrado</h3>
+      <p>Te hemos enviado un correo a <b>${esc(ultimo.email)}</b> con los pasos para pagar: el número de cuenta del club y el importe, <b>${euros(ultimo.total)}</b>.</p>
+      <p>Pon este concepto en la transferencia:</p>
+      <div class="concept"><code id="concepto">${esc(ultimo.concepto)}</code><button type="button" class="btn ghost" id="copiar">Copiar</button></div>
+      <p class="hint">Si no ves el correo en unos minutos, mira en la carpeta de spam o escríbenos a info@physicaltrain3ing.com.</p>
+      ${DEMO ? '<p class="hint"><b>Boceto:</b> no se ha enviado ningún correo de verdad.</p>' : ''}
+      <button type="button" class="btn" id="seguir">Seguir mirando</button></div>`;
+    return;
+  }
+  if (!carrito.length){ body.innerHTML = '<p class="empty">Tu carrito está vacío.<br>Elige una prenda y una talla para empezar.</p>'; return; }
+  const total = carrito.reduce((s,l)=>s+l.cantidad*(productos.find(p=>p.id===l.id)||{precio:0}).precio,0);
+  body.innerHTML = carrito.map((l,i)=>{ const p = productos.find(x=>x.id===l.id); if (!p) return ''; const st = stockDe(l.id,l.talla);
+    return `<div class="line"><div class="mini">${imagen(p)}</div>
+      <div><b>${esc(p.prenda)}</b><small>Talla ${esc(l.talla)} · ${euros(p.precio)}</small>
+        <div class="qty"><button type="button" data-cq="-1" data-i="${i}" aria-label="Una menos" ${l.cantidad<=1?'disabled':''}>−</button><span>${l.cantidad}</span><button type="button" data-cq="1" data-i="${i}" aria-label="Una más" ${l.cantidad>=st?'disabled':''}>+</button></div></div>
+      <div><div class="sub">${euros(l.cantidad*p.precio)}</div><button type="button" class="rm" data-rm="${i}">Quitar</button></div></div>`; }).join('') +
+    `<div class="total"><span>Total</span><span>${euros(total)}</span></div>
+    <form class="co" id="checkout" novalidate>
+      <label>Nombre y apellidos<input type="text" id="nombre" name="nombre" autocomplete="name" required></label>
+      <label>Correo electrónico <small>Aquí te enviaremos los datos para pagar</small><input type="email" id="email" name="email" autocomplete="email" required></label>
+      <label>Teléfono <small>Opcional</small><input type="tel" id="telefono" name="telefono" autocomplete="tel"></label>
+      <div class="hp" aria-hidden="true"><label>Web<input type="text" name="web" tabindex="-1" autocomplete="off"></label></div>
+      <p class="hint">No se cobra nada ahora. Al validar, te enviaremos un correo con el número de cuenta del club y el concepto que debes poner en la transferencia.</p>
+      <p class="err" id="coerr" role="alert"></p>
+      <button class="btn go" type="submit" id="validar">Validar compra</button>
+    </form>`;
+  const f = formGuardado; if (f){ ['nombre','email','telefono'].forEach(k=>{ if (f[k]) $(k).value = f[k]; }); }
+}
+let formGuardado = null;
+$('cartbody').addEventListener('input', e=>{ if (e.target.form && e.target.form.id==='checkout'){ formGuardado = {nombre:$('nombre').value, email:$('email').value, telefono:$('telefono').value}; } });
+$('cartbody').addEventListener('click', async e=>{
+  const cq = e.target.closest('[data-cq]');
+  if (cq){ const l = carrito[+cq.dataset.i]; l.cantidad = Math.max(1, Math.min(stockDe(l.id,l.talla), l.cantidad + +cq.dataset.cq)); guardar(); pintarCarrito(); pintar(); return; }
+  const rm = e.target.closest('[data-rm]');
+  if (rm){ carrito.splice(+rm.dataset.rm, 1); guardar(); pintarCarrito(); pintar(); return; }
+  if (e.target.id==='seguir'){ vista='carrito'; abrir(false); pintarCarrito(); return; }
+  if (e.target.id==='copiar'){ try { await navigator.clipboard.writeText($('concepto').textContent); e.target.textContent='Copiado ✓'; } catch(err){ e.target.textContent='Selecciónalo y cópialo'; } }
+});
+$('cartbody').addEventListener('submit', async e=>{
+  if (e.target.id!=='checkout') return; e.preventDefault();
+  const f = e.target, nombre = f.nombre.value.trim(), email = f.email.value.trim(), err = $('coerr');
+  if (!nombre){ err.textContent='Escribe tu nombre y apellidos.'; f.nombre.focus(); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){ err.textContent='Revisa tu correo electrónico.'; f.email.focus(); return; }
+  err.textContent=''; $('validar').disabled = true; $('validar').textContent = 'Enviando…';
+  try {
+    const r = await api({accion:'pedido', nombre, email, telefono:f.telefono.value.trim(), web:f.web.value, lineas:carrito.map(l=>({id:l.id, talla:l.talla, cantidad:l.cantidad}))});
+    if (!r.ok){ err.textContent = r.error || 'No se ha podido registrar el pedido.'; $('validar').disabled=false; $('validar').textContent='Validar compra'; if (r.recargar) cargar(); return; }
+    ultimo = r; vista = 'hecho'; carrito = []; formGuardado = null; guardar(); pintar(); pintarCarrito();
+    if (!DEMO) cargar();
+  } catch(x){ err.textContent='Sin conexión. Inténtalo de nuevo.'; $('validar').disabled=false; $('validar').textContent='Validar compra'; }
+});
+
+/* ---------- arranque ---------- */
+if (!DEMO) $('demo').hidden = true;
+function start(d){
+  try { carrito = JSON.parse(localStorage.getItem('physical-carrito') || '[]'); } catch(e){ carrito = []; }
+  if (d && d.carrito) { carrito = d.carrito; sel = d.sel || {}; formGuardado = d.form || null; }
+  cargar();
+  setInterval(cargar, REFRESCO_MIN*60*1000);
+  document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState==='visible') cargar(); });
+}
+if (hot && hot.snapshot) hot.snapshot(()=>({carrito, sel, form: formGuardado}));
+if (hot && hot.ready) hot.ready(start); else start(hot && hot.data || {});
+}
+</script>
+</body>
+</html>
