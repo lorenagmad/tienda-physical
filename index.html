@@ -58,7 +58,7 @@ input[type=text],input[type=email],input[type=tel]{width:100%;min-height:48px;pa
 @keyframes mq{to{transform:translateX(-50%)}}
 @media(max-width:760px){.steps{grid-template-columns:1fr}.bar a.nav span{display:none}.bar .logo img{height:46px}.cartbtn .lbl{display:none}}
 </style>
-<div class="ship" id="ship"><span>Envío a domicilio 5 €</span> · <span>Gratis en pedidos de más de 75 €</span> · <span>Recogida gratis en el club</span></div>
+<div class="ship" id="ship"><span>Envío a domicilio 5 €</span> · <span>Gratis en pedidos de más de 75 €</span></div>
 <header class="bar">
   <div class="wrap">
     <a class="nav" href="https://physicaltrain3ing.com/">← <span>Web del club</span></a>
@@ -85,7 +85,7 @@ input[type=text],input[type=email],input[type=tel]{width:100%;min-height:48px;pa
       <li><i>2</i>Valida tu pedido: no se paga en la web</li>
       <li><i>3</i>Te llega un correo para pagar por transferencia al club</li>
     </ol>
-    <p class="entrega-intro" id="entregaIntro">Puedes recoger tu pedido gratis en el club o recibirlo en casa por 5 €. Si tu pedido supera los 75 €, el envío es gratis.</p>
+    <p class="entrega-intro" id="entregaIntro">Te enviamos el pedido a casa por 5 €. Si tu pedido supera los 75 €, el envío es gratis.</p>
   </div>
 </section>
 <div class="marquee" aria-hidden="true"><div><span>ROPA PHYSICAL</span><span>ROPA PHYSICAL</span><span>ROPA PHYSICAL</span><span>ROPA PHYSICAL</span><span>ROPA PHYSICAL</span><span>ROPA PHYSICAL</span><span>ROPA PHYSICAL</span><span>ROPA PHYSICAL</span><span>ROPA PHYSICAL</span><span>ROPA PHYSICAL</span><span>ROPA PHYSICAL</span><span>ROPA PHYSICAL</span></div></div>
@@ -190,6 +190,7 @@ main.wrap{padding:60px 20px 72px}
 .opt b{font-size:15px;display:block;color:var(--dark)}
 .opt small{color:var(--soft);font-size:13px}
 .opt em{font-style:normal;font-weight:700;color:var(--dark);white-space:nowrap}
+.dirh{font:700 15px Lato,Arial,sans-serif;letter-spacing:0;color:var(--dark);margin-top:4px}
 .dir{display:grid;gap:12px;background:var(--light);padding:14px;border-left:3px solid var(--sage)}
 .dir .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:10px}
 .dir input{background:#fff}
@@ -291,7 +292,7 @@ const imagen = p => p.foto && /^https:\/\//.test(p.foto)
   : dibujo(p.prenda);
 
 /* ---------- estado ---------- */
-let envioCfg = {coste:5, gratisMasDe:75}, entrega = 'recogida';
+let envioCfg = {coste:5, gratisMasDe:75}; const entrega = 'domicilio';
 let productos = [], umbral = 3, filtro = 'Todo', sel = {}, cant = {}, aviso = null, carrito = [], vista = 'carrito', ultimo = null, demoNum = 0;
 const hot = window.claude && window.claude.hot;
 const guardar = () => { try { localStorage.setItem('physical-carrito', JSON.stringify(carrito)); } catch(e){} };
@@ -446,8 +447,8 @@ document.addEventListener('keydown', e=>{ if (e.key==='Escape' && $('drawer').cl
 const costeEnvio = (subtotal, modo) => modo === 'domicilio' ? (subtotal > envioCfg.gratisMasDe ? 0 : envioCfg.coste) : 0;
 function textosEnvio(){
   const c = euros(envioCfg.coste), g = euros(envioCfg.gratisMasDe);
-  $('ship').innerHTML = `<span>Envío a domicilio ${c}</span> · <span>Gratis en pedidos de más de ${g}</span> · <span>Recogida gratis en el club</span>`;
-  $('entregaIntro').textContent = `Puedes recoger tu pedido gratis en el club o recibirlo en casa por ${c}. Si tu pedido supera los ${g}, el envío es gratis.`;
+  $('ship').innerHTML = `<span>Envío a domicilio ${c}</span> · <span>Gratis en pedidos de más de ${g}</span>`;
+  $('entregaIntro').textContent = `Te enviamos el pedido a casa por ${c}. Si tu pedido supera los ${g}, el envío es gratis.`;
 }
 function pintarCarrito(){
   textosEnvio();
@@ -457,8 +458,8 @@ function pintarCarrito(){
     body.innerHTML = `<div class="done">
       <div class="tick"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#111" stroke-width="3"><path d="M5 12.5 10 17 19 7"/></svg></div>
       <h3>Pedido ${esc(ultimo.pedido)} registrado</h3>
-      <p>Te hemos enviado un correo a <b>${esc(ultimo.email)}</b> con los pasos para pagar: el número de cuenta del club y el importe, <b>${euros(ultimo.total)}</b>${ultimo.entrega==='domicilio' ? (ultimo.envio ? ` (incluye ${euros(ultimo.envio)} de envío)` : ' (envío gratis)') : ''}.</p>
-      <p>${ultimo.entrega==='domicilio' ? 'Te lo enviaremos a la dirección que nos has dado en cuanto recibamos el pago.' : 'Te avisaremos cuando puedas recogerlo en el club.'}</p>
+      <p>Te hemos enviado un correo a <b>${esc(ultimo.email)}</b> con los pasos para pagar: el número de cuenta del club y el importe, <b>${euros(ultimo.total)}</b>${ultimo.envio ? ` (incluye ${euros(ultimo.envio)} de envío)` : ' (envío gratis)'}.</p>
+      <p>Te lo enviaremos a la dirección que nos has dado en cuanto recibamos el pago.</p>
       <p>Pon este concepto en la transferencia:</p>
       <div class="concept"><code id="concepto">${esc(ultimo.concepto)}</code><button type="button" class="btn ghost" id="copiar">Copiar</button></div>
       <p class="hint">Si no ves el correo en unos minutos, mira en la carpeta de spam o escríbenos a info@physicaltrain3ing.com.</p>
@@ -476,20 +477,17 @@ function pintarCarrito(){
         <div class="qty"><button type="button" data-cq="-1" data-i="${i}" aria-label="Una menos" ${l.cantidad<=1?'disabled':''}>−</button><span>${l.cantidad}</span><button type="button" data-cq="1" data-i="${i}" aria-label="Una más" ${l.cantidad>=st?'disabled':''}>+</button></div></div>
       <div><div class="sub">${euros(l.cantidad*p.precio)}</div><button type="button" class="rm" data-rm="${i}">Quitar</button></div></div>`; }).join('') +
     `<form class="co" id="checkout" novalidate>
-      <fieldset><legend>Entrega</legend>
-        <label class="opt"><input type="radio" name="entrega" value="recogida" ${entrega==='recogida'?'checked':''}><span><b>Recogida en el club</b><small>Te avisamos cuando esté lista</small></span><em>Gratis</em></label>
-        <label class="opt"><input type="radio" name="entrega" value="domicilio" ${entrega==='domicilio'?'checked':''}><span><b>Envío a domicilio</b><small>Gratis en pedidos de más de ${euros(envioCfg.gratisMasDe)}</small></span><em>${gratisYa ? 'Gratis' : euros(envioCfg.coste)}</em></label>
-      </fieldset>
       ${entrega==='domicilio' && !gratisYa ? `<p class="falta">Te faltan ${euros(falta)} para superar los ${euros(envioCfg.gratisMasDe)} y tener el envío gratis.</p>` : ''}
       ${entrega==='domicilio' && gratisYa ? `<p class="falta">Tu pedido supera los ${euros(envioCfg.gratisMasDe)}: el envío es gratis.</p>` : ''}
       <div class="sum">
         <div><span>Subtotal</span><span>${euros(subtotal)}</span></div>
-        <div><span>Envío</span><span>${entrega==='domicilio' ? (envio ? euros(envio) : 'Gratis') : 'Recogida (gratis)'}</span></div>
+        <div><span>Envío a domicilio</span><span>${envio ? euros(envio) : 'Gratis'}</span></div>
       </div>
       <div class="total"><span>Total</span><span>${euros(total)}</span></div>
       <label>Nombre y apellidos<input type="text" id="nombre" name="nombre" autocomplete="name" required></label>
       <label>Correo electrónico <small>Aquí te enviaremos los datos para pagar</small><input type="email" id="email" name="email" autocomplete="email" required></label>
-      <label>Teléfono <small>${entrega==='domicilio' ? 'Recomendado para la entrega' : 'Opcional'}</small><input type="tel" id="telefono" name="telefono" autocomplete="tel"></label>
+      <label>Teléfono <small>Recomendado para la entrega</small><input type="tel" id="telefono" name="telefono" autocomplete="tel"></label>
+      <h3 class="dirh">Dirección de envío</h3>
       ${entrega==='domicilio' ? `<div class="dir">
         <label>Dirección <small>Calle, número, piso</small><input type="text" id="direccion" name="direccion" autocomplete="street-address" required></label>
         <div class="two"><label>Código postal<input type="text" id="cp" name="cp" inputmode="numeric" autocomplete="postal-code" maxlength="5" required></label>
@@ -497,7 +495,7 @@ function pintarCarrito(){
         <label>Provincia<input type="text" id="provincia" name="provincia" autocomplete="address-level1" required></label></div>` : ''}
       <div class="hp" aria-hidden="true"><label>Web<input type="text" name="web" tabindex="-1" autocomplete="off"></label></div>
       <p class="hint">No se cobra nada ahora. Al validar, te enviaremos un correo con el número de cuenta del club y el concepto que debes poner en la transferencia.</p>
-      <p class="legal"><b>Protección de datos.</b> Responsable: CD Physical Train3ing. Finalidad: gestionar tu pedido, su entrega y contactarte sobre él. Legitimación: tu solicitud de compra. No cedemos tus datos a terceros salvo obligación legal o, si eliges envío, a la empresa de transporte; se guardan en servicios de Google. Puedes ejercer tus derechos de acceso, rectificación, supresión y demás escribiendo a info@physicaltrain3ing.com. Más información en la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</p>
+      <p class="legal"><b>Protección de datos.</b> Responsable: CD Physical Train3ing. Finalidad: gestionar tu pedido, su entrega y contactarte sobre él. Legitimación: tu solicitud de compra. No cedemos tus datos a terceros salvo obligación legal o a la empresa de transporte que entrega tu pedido; se guardan en servicios de Google. Puedes ejercer tus derechos de acceso, rectificación, supresión y demás escribiendo a info@physicaltrain3ing.com. Más información en la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</p>
       <p class="err" id="coerr" role="alert"></p>
       <button class="btn go" type="submit" id="validar">Validar compra</button>
     </form>`;
@@ -507,12 +505,6 @@ let formGuardado = null;
 const CAMPOS = ['nombre','email','telefono','direccion','cp','localidad','provincia'];
 const leerForm = () => { const o = Object.assign({}, formGuardado || {}); CAMPOS.forEach(k=>{ if ($(k)) o[k] = $(k).value; }); o.entrega = entrega; return o; };
 $('cartbody').addEventListener('input', e=>{ if (e.target.form && e.target.form.id==='checkout' && e.target.name!=='entrega'){ formGuardado = leerForm(); } });
-$('cartbody').addEventListener('change', e=>{
-  if (e.target.name!=='entrega') return;
-  formGuardado = leerForm(); entrega = e.target.value; formGuardado.entrega = entrega; pintarCarrito();
-  const r = document.querySelector(`#checkout input[name=entrega][value=${entrega}]`); if (r) r.focus();
-  if (entrega==='domicilio' && $('direccion') && !$('direccion').value) $('direccion').scrollIntoView({block:'nearest'});
-});
 $('cartbody').addEventListener('click', async e=>{
   const cq = e.target.closest('[data-cq]');
   if (cq){ const l = carrito[+cq.dataset.i]; l.cantidad = Math.max(1, Math.min(stockDe(l.id,l.talla), l.cantidad + +cq.dataset.cq)); guardar(); pintarCarrito(); pintar(); return; }
@@ -536,7 +528,7 @@ $('cartbody').addEventListener('submit', async e=>{
   try {
     const r = await api({accion:'pedido', nombre, email, telefono:f.telefono.value.trim(), web:f.web.value, entrega, ...dir, lineas:carrito.map(l=>({id:l.id, talla:l.talla, cantidad:l.cantidad}))});
     if (!r.ok){ err.textContent = r.error || 'No se ha podido registrar el pedido.'; $('validar').disabled=false; $('validar').textContent='Validar compra'; if (r.recargar) cargar(); return; }
-    ultimo = r; vista = 'hecho'; carrito = []; formGuardado = null; entrega = 'recogida'; guardar(); pintar(); pintarCarrito();
+    ultimo = r; vista = 'hecho'; carrito = []; formGuardado = null; guardar(); pintar(); pintarCarrito();
     if (!DEMO) cargar();
   } catch(x){ err.textContent='Sin conexión. Inténtalo de nuevo.'; $('validar').disabled=false; $('validar').textContent='Validar compra'; }
 });
@@ -545,7 +537,7 @@ $('cartbody').addEventListener('submit', async e=>{
 if (!DEMO) $('demo').hidden = true;
 function start(d){
   try { carrito = JSON.parse(localStorage.getItem('physical-carrito') || '[]'); } catch(e){ carrito = []; }
-  if (d && d.carrito) { carrito = d.carrito; sel = d.sel || {}; formGuardado = d.form || null; if (formGuardado && formGuardado.entrega) entrega = formGuardado.entrega; }
+  if (d && d.carrito) { carrito = d.carrito; sel = d.sel || {}; formGuardado = d.form || null; }
   cargar();
   setInterval(cargar, REFRESCO_MIN*60*1000);
   document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState==='visible') cargar(); });

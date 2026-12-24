@@ -59,7 +59,7 @@ function registrarPedido_(d) {
   if (!emailValido_(email)) return { ok: false, error: 'El correo no parece válido.' };
   const lineas = Array.isArray(d.lineas) ? d.lineas.slice(0, 40) : [];
   if (!lineas.length) return { ok: false, error: 'El carrito está vacío.' };
-  const domicilio = d.entrega === 'domicilio';
+  const domicilio = true; // todos los pedidos de la web se envían a domicilio
   const dir = domicilio ? {
     direccion: limpiar_(d.direccion, 140), cp: limpiar_(d.cp, 10), localidad: limpiar_(d.localidad, 60), provincia: limpiar_(d.provincia, 60)
   } : null;
