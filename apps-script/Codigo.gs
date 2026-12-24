@@ -30,6 +30,7 @@ function doGet() {
     ok: true,
     actualizado: new Date().toISOString(),
     umbral: umbral_(cfg),
+    envio: envio_(cfg),
     productos: catalogo_()
   });
 }
@@ -58,10 +59,17 @@ function registrarPedido_(d) {
   if (!emailValido_(email)) return { ok: false, error: 'El correo no parece válido.' };
   const lineas = Array.isArray(d.lineas) ? d.lineas.slice(0, 40) : [];
   if (!lineas.length) return { ok: false, error: 'El carrito está vacío.' };
+  const domicilio = d.entrega === 'domicilio';
+  const dir = domicilio ? {
+    direccion: limpiar_(d.direccion, 140), cp: limpiar_(d.cp, 10), localidad: limpiar_(d.localidad, 60), provincia: limpiar_(d.provincia, 60)
+  } : null;
+  if (domicilio && (!dir.direccion || !/^\d{5}$/.test(dir.cp) || !dir.localidad || !dir.provincia))
+    return { ok: false, error: 'Revisa la dirección de envío: calle y número, código postal de 5 cifras, localidad y provincia.' };
+  const direccionTxt = dir ? `${dir.direccion}, ${dir.cp} ${dir.localidad} (${dir.provincia})` : '';
 
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
-  let pedido, total = 0, unidades = 0, detalle = [], afectadas = [];
+  let pedido, total = 0, subtotal = 0, envio = 0, unidades = 0, detalle = [], afectadas = [];
   const cfg = leerConfig_();
   try {
     const hoja = hoja_(HOJA.productos), filas = filasProductos_(hoja);
@@ -87,6 +95,11 @@ function registrarPedido_(d) {
       }
     });
 
+    subtotal = total;
+    const tarifa = envio_(cfg);
+    envio = domicilio ? (subtotal > tarifa.gratisMasDe ? 0 : tarifa.coste) : 0;
+    total = subtotal + envio;
+
     const num = (Number(cfg['Último número de pedido']) || 0) + 1;
     guardarConfig_('Último número de pedido', num);
     pedido = String(cfg['Prefijo de pedido'] || 'PHY') + '-' + String(num).padStart(4, '0');
@@ -95,18 +108,20 @@ function registrarPedido_(d) {
     hoja_(HOJA.pedidos).appendRow([
       new Date(), pedido, nombre, email, telefono,
       detalle.map(x => `${x.cantidad} × ${x.fila.prenda} (${x.fila.talla})`).join('\n'),
-      unidades, total, concepto, 'Pendiente de pago', ''
+      unidades, total, concepto, 'Pendiente de pago', '',
+      domicilio ? 'Envío a domicilio' : 'Recogida en el club', direccionTxt, envio
     ]);
     SpreadsheetApp.flush();
 
-    correoComprador_(cfg, { pedido, nombre, email, detalle, total, concepto });
-    correoClub_(cfg, { pedido, nombre, email, telefono, detalle, total, concepto });
+    const ent = { domicilio, direccionTxt, subtotal, envio };
+    correoComprador_(cfg, Object.assign({ pedido, nombre, email, detalle, total, concepto }, ent));
+    correoClub_(cfg, Object.assign({ pedido, nombre, email, telefono, detalle, total, concepto }, ent));
     d._concepto = concepto;
   } finally {
     lock.releaseLock();
   }
   revisarStockBajo();
-  return { ok: true, pedido, total, concepto: d._concepto, email };
+  return { ok: true, pedido, total, subtotal, envio, entrega: domicilio ? 'domicilio' : 'recogida', concepto: d._concepto, email };
 }
 
 /* ------------------------------------------------------------------ */
@@ -229,7 +244,8 @@ function correoComprador_(cfg, p) {
   const html = plantilla_(`Pedido ${p.pedido}`, `
     <p>Hola ${esc_(p.nombre)}:</p>
     <p>Hemos recibido tu pedido de ropa del club. Te reservamos las prendas durante <b>${dias} días</b>.</p>
-    ${tablaPedido_(p.detalle, p.total)}
+    ${tablaPedido_(p)}
+    ${entregaHtml_(p)}
     <h3 style="margin:24px 0 8px">Cómo pagar</h3>
     <p>Haz una transferencia con estos datos:</p>
     <table style="border-collapse:collapse;font-size:15px">
@@ -240,7 +256,7 @@ function correoComprador_(cfg, p) {
       <tr><td style="padding:4px 12px 4px 0;color:#666">Concepto</td><td><b style="background:#eef6d6;padding:2px 6px">${esc_(p.concepto)}</b></td></tr>
     </table>
     <p>Escribe el concepto tal cual: así sabemos que el pago es tuyo.</p>
-    <p>Cuando hayas hecho la transferencia, responde a este correo con el justificante. Te avisaremos para recoger las prendas.</p>`);
+    <p>Cuando hayas hecho la transferencia, responde a este correo con el justificante. ${p.domicilio ? 'Te enviaremos el pedido a la dirección indicada.' : 'Te avisaremos para recoger las prendas.'}</p>`);
   enviar_(cfg, p.email, `Tu pedido ${p.pedido} · ${cfg['Nombre del club'] || 'Physical Trail Run'}`, html);
 }
 
@@ -251,19 +267,30 @@ function correoClub_(cfg, p) {
       <tr><td style="padding:4px 12px 4px 0;color:#666">Correo</td><td>${esc_(p.email)}</td></tr>
       ${p.telefono ? `<tr><td style="padding:4px 12px 4px 0;color:#666">Teléfono</td><td>${esc_(p.telefono)}</td></tr>` : ''}
       <tr><td style="padding:4px 12px 4px 0;color:#666">Concepto</td><td><b>${esc_(p.concepto)}</b></td></tr>
+      <tr><td style="padding:4px 12px 4px 0;color:#666">Entrega</td><td><b>${p.domicilio ? 'Envío a domicilio' : 'Recogida en el club'}</b></td></tr>
+      ${p.domicilio ? `<tr><td style="padding:4px 12px 4px 0;color:#666">Dirección</td><td>${esc_(p.direccionTxt)}</td></tr>` : ''}
     </table>
-    ${tablaPedido_(p.detalle, p.total)}
+    ${tablaPedido_(p)}
     <p><b>Pendiente de pago.</b> Cuando llegue una transferencia con ese concepto, cambia el estado del pedido a «Pagado» en la pestaña «Pedidos».</p>`);
   enviar_(cfg, destinosClub_(cfg), `Nuevo pedido ${p.pedido} · ${p.nombre} · ${euros_(p.total)}`, html, p.email);
 }
 
-function tablaPedido_(detalle, total) {
+function entregaHtml_(p) {
+  return p.domicilio
+    ? `<p><b>Entrega:</b> envío a domicilio a ${esc_(p.direccionTxt)}.</p>`
+    : `<p><b>Entrega:</b> recogida en el club. Te avisaremos cuando esté lista.</p>`;
+}
+
+function tablaPedido_(p) {
+  const detalle = p.detalle, total = p.total;
+  const linea = (txt, val, negrita) => `<tr><td colspan="2" style="padding:${negrita ? 10 : 6}px 10px;${negrita ? 'font-weight:700' : 'color:#555'}">${txt}</td><td style="padding:${negrita ? 10 : 6}px 10px;text-align:right;${negrita ? 'font-weight:700' : 'color:#555'}">${val}</td></tr>`;
+  const extra = p.domicilio ? linea('Subtotal', euros_(p.subtotal)) + linea('Envío a domicilio', p.envio ? euros_(p.envio) : 'Gratis') : '';
   const filas = detalle.map(x => `<tr>
       <td style="padding:8px 10px;border-bottom:1px solid #e5e5e0">${x.cantidad} × ${esc_(x.fila.prenda)}</td>
       <td style="padding:8px 10px;border-bottom:1px solid #e5e5e0">Talla ${esc_(x.fila.talla)}</td>
       <td style="padding:8px 10px;border-bottom:1px solid #e5e5e0;text-align:right">${euros_(x.cantidad * x.fila.precio)}</td></tr>`).join('');
   return `<table style="border-collapse:collapse;width:100%;max-width:520px;font-size:15px">${filas}
-    <tr><td colspan="2" style="padding:10px;font-weight:700">Total</td><td style="padding:10px;text-align:right;font-weight:700">${euros_(total)}</td></tr></table>`;
+    ${extra}${linea('Total', euros_(total), true)}</table>`;
 }
 
 function plantilla_(titulo, cuerpo) {
@@ -377,6 +404,11 @@ function guardarConfig_(clave, valor) {
 }
 
 function norm_(v) { return String(v == null ? '' : v).trim().toUpperCase(); }
+/** Tarifa de envío desde «Config» (5 € y gratis en pedidos de más de 75 € si no se indica otra cosa). */
+function envio_(cfg) {
+  const n = (v, def) => (v === '' || v == null || isNaN(Number(v))) ? def : Number(v);
+  return { coste: n(cfg['Coste de envío a domicilio (€)'], 5), gratisMasDe: n(cfg['Envío gratis en pedidos de más de (€)'], 75) };
+}
 function umbral_(cfg) { return Number(cfg['Umbral de stock bajo']) || 3; }
 function hoja_(n) { const h = SpreadsheetApp.getActive().getSheetByName(n); if (!h) throw new Error('Falta la pestaña ' + n); return h; }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
