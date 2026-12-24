@@ -124,6 +124,29 @@ main.wrap{padding:60px 20px 72px}
 .notify form{display:flex;gap:8px;flex-wrap:wrap}
 .notify input{flex:1 1 160px;background:#fff}
 .ok{color:var(--moss);font-weight:700}
+.guialink{justify-self:start;display:inline-flex;align-items:center;gap:8px;background:none;border:0;padding:6px 0;min-height:36px;color:var(--dark);font:700 13px Lato,Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px}
+.guialink svg{width:22px;height:22px;flex:none}
+.chk{display:flex;gap:10px;align-items:start;font-size:13px;line-height:1.45;color:var(--soft)}
+.chk input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--dark);flex:none}
+.legal{margin:0;font-size:12.5px;line-height:1.5;color:var(--soft)}
+.legal a,.chk a{color:var(--dark)}
+.modal{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.55)}
+.modal[hidden]{display:none}
+.mbox{background:#fff;width:min(720px,100%);max-height:min(88vh,900px);overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.mh{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;background:var(--black);color:#e5e5e5;position:sticky;top:0}
+.mh h2{color:#e5e5e5;font-size:22px}
+.mh button{background:none;border:0;color:inherit;width:44px;height:44px;font-size:26px}
+.mb{padding:20px;display:grid;gap:18px}
+.mb h3{font-size:18px;text-transform:uppercase;color:var(--leaf)}
+.tscroll{overflow-x:auto}
+.tg{border-collapse:collapse;width:100%;font-size:15px;min-width:420px}
+.tg th,.tg td{padding:10px 8px;text-align:center;border-bottom:1px solid var(--line)}
+.tg th:first-child,.tg td:first-child{text-align:left;font-weight:700;color:var(--dark)}
+.tg thead th{font:700 13px Lato,Arial,sans-serif;letter-spacing:1px;color:var(--dark);border-bottom:2px solid var(--dark)}
+.tg .on{background:var(--sage);color:var(--dark);font-weight:700}
+.howto{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:14px}
+.howto b{color:var(--dark)}
+.mnote{margin:0;font-size:14px;color:var(--soft);background:var(--light);padding:12px 14px;border-left:3px solid var(--sage)}
 .err{color:var(--warn);font-weight:700}
 </style>
 <main class="wrap" id="tienda">
@@ -170,17 +193,26 @@ main.wrap{padding:60px 20px 72px}
   <div class="db" id="cartbody"></div>
 </aside>
 
+<div class="modal" id="guia" role="dialog" aria-modal="true" aria-labelledby="h-guia" hidden>
+  <div class="mbox">
+    <div class="mh"><h2 id="h-guia">Guía de tallas</h2><button type="button" id="closeguia" aria-label="Cerrar guía de tallas">×</button></div>
+    <div class="mb" id="guiabody"></div>
+  </div>
+</div>
+
 <style>
 footer{background:var(--dark);color:#bdbdb8;font-size:14px;padding:40px 0 34px;text-align:center}
 footer h2{color:#fff;font:700 16px Lato,Arial,sans-serif;letter-spacing:1px;text-transform:uppercase}
 footer p{margin:8px 0 0}
+footer a{color:#e5e5e5}
 footer .copy{margin-top:26px;padding-top:18px;border-top:1px solid #2c2c2c;font-size:13px;color:#8c8c86}
 </style>
 <footer>
   <div class="wrap">
     <h2>CD Physical Train3ing</h2>
-    <p>Jerez de la Frontera, Cádiz</p>
+    <p>C/ Leo 3, Jerez de la Frontera, Cádiz</p>
     <p>info@physicaltrain3ing.com</p>
+    <p><a href="privacidad.html">Política de privacidad</a></p>
     <p class="copy">Tienda informativa: no se cobra nada en la web. Los pagos se hacen por transferencia al club.</p>
   </div>
 </footer>
@@ -206,7 +238,14 @@ const EJEMPLO = [
   {id:'P06', prenda:'Braga de cuello', categoria:'Accesorios', precio:10, descripcion:'Tubular multiusos.', tallas:[['Única',2]]},
   {id:'P07', prenda:'Calcetines trail', categoria:'Accesorios', precio:9, descripcion:'Refuerzo en talón y puntera.', tallas:[['35-38',5],['39-42',0],['43-46',3]]},
   {id:'P08', prenda:'Mallas cortas', categoria:'Mallas', precio:22, descripcion:'Con bolsillo trasero para geles.', tallas:[['S',0],['M',0],['L',0]]}
-].map(p => ({...p, foto:'', tallas:p.tallas.map(([talla,stock])=>({talla,stock}))}));
+].map(p => ({...p, foto:'', guia:null, guiaPdf:'', tallas:p.tallas.map(([talla,stock])=>({talla,stock}))}));
+const T7 = ['XS','S','M','L','XL','2XL','3XL'], T6 = T7.slice(0,6);
+const med = (nombre, tallas, vals) => ({nombre, valores:Object.fromEntries(tallas.map((t,i)=>[t,vals[i]]))});
+Object.assign(EJEMPLO[0], {guiaPdf:'https://www.enequipo.es/mk/CAMISETA%20TRAIL%20RUNNING%20RESISTANT%20AURA.pdf', guia:{nota:'Medidas de la prenda en plano. Tolerancia ±1 cm. Si dudas entre dos tallas, elige la mayor.', grupos:[
+  {nombre:'Hombre', tallas:T7, medidas:[med('Pecho',T7,[42,46,50,54,58,62,66]), med('Largo',T7,[68,70,72,74,77,80,84])]},
+  {nombre:'Mujer', tallas:T6, medidas:[med('Pecho',T6,[40,43,46,49,52,55]), med('Largo',T6,[62,63,65,66,66,67]), med('Cintura',T6,[37,40,43,46,49,52]), med('Cadera',T6,[40,44,47,50,53,56])]}]}});
+Object.assign(EJEMPLO[1], {guiaPdf:'https://cdn.shopify.com/s/files/1/0716/5827/5097/files/Guia_Tallas_Camiseta_Aura_Nadadora_263A643M90.pdf?v=1792757334', guia:{nota:'Medidas de la prenda en plano. Tolerancia ±2 cm. Si dudas entre dos tallas, elige la mayor.', grupos:[
+  {nombre:'Mujer', tallas:T7, medidas:[med('Pecho',T7,[40,43,46,49,52,55,58]), med('Largo',T7,[59,60,61,62,64,65,67]), med('Cintura',T7,[38,41,44,47,50,53,56])]}]}});
 
 /* ---------- dibujos provisionales hasta tener fotos ---------- */
 const S = 'stroke="currentColor" stroke-width="5" stroke-linejoin="miter" stroke-miterlimit="8"';
@@ -280,6 +319,40 @@ function pintar(){
   const lista = productos.filter(p=>filtro==='Todo' || p.categoria===filtro);
   $('grid').innerHTML = lista.map(tarjeta).join('') || '<p class="status">No hay prendas en esta categoría.</p>';
 }
+const REGLA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 8h20v8H2z"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/></svg>';
+const httpsOk = u => /^https:\/\//.test(u || '');
+function guiaLink(p){
+  if (p.guia && p.guia.grupos && p.guia.grupos.length) return `<button type="button" class="guialink" data-guia="${esc(p.id)}">${REGLA}Guía de tallas</button>`;
+  if (httpsOk(p.guiaPdf)) return `<a class="guialink" href="${esc(p.guiaPdf)}" target="_blank" rel="noopener">${REGLA}Guía de tallas (PDF)</a>`;
+  return '';
+}
+const COMO = {pecho:'de axila a axila, con la prenda en plano.', largo:'por delante, desde el hombro hasta el bajo.', cintura:'de lado a lado a la altura de la cintura.'};
+let guiaVolver = null;
+function abrirGuia(id, desde){
+  const p = productos.find(x=>x.id===id); if (!p || !p.guia) return;
+  const s = sel[id];
+  $('h-guia').textContent = 'Guía de tallas · ' + p.prenda;
+  const usadas = new Set();
+  const tablas = p.guia.grupos.map(g=>{
+    g.medidas.forEach(m=>usadas.add(m.nombre.toLowerCase()));
+    return `${g.nombre ? `<h3>${esc(g.nombre)}</h3>` : ''}<div class="tscroll"><table class="tg">
+      <thead><tr><th scope="col">Medida (cm)</th>${g.tallas.map(t=>`<th scope="col" class="${t===s?'on':''}">${esc(t)}</th>`).join('')}</tr></thead>
+      <tbody>${g.medidas.map(m=>`<tr><th scope="row">${esc(m.nombre)}</th>${g.tallas.map(t=>`<td class="${t===s?'on':''}">${esc(m.valores[t] ?? '–')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  }).join('');
+  const como = [...usadas].filter(k=>COMO[k]).map(k=>`<li><b>${esc(k[0].toUpperCase()+k.slice(1))}:</b> ${COMO[k]}</li>`).join('');
+  $('guiabody').innerHTML = tablas +
+    (como ? `<div><h3>Cómo medir</h3><ul class="howto">${como}</ul></div>` : '') +
+    (p.guia.nota ? `<p class="mnote">${esc(p.guia.nota)}</p>` : '') +
+    (s ? `<p class="hint">Marcada en verde: la talla que has elegido (${esc(s)}).</p>` : '') +
+    (httpsOk(p.guiaPdf) ? `<p><a class="guialink" href="${esc(p.guiaPdf)}" target="_blank" rel="noopener">${REGLA}Ver la guía del fabricante (PDF)</a></p>` : '');
+  guiaVolver = desde || null;
+  $('guia').hidden = false; $('closeguia').focus();
+}
+function cerrarGuia(){ $('guia').hidden = true; if (guiaVolver) guiaVolver.focus(); }
+$('closeguia').addEventListener('click', cerrarGuia);
+$('guia').addEventListener('click', e=>{ if (e.target.id==='guia') cerrarGuia(); });
+document.addEventListener('keydown', e=>{ if (e.key==='Escape' && !$('guia').hidden) cerrarGuia(); });
+
 function tarjeta(p){
   const total = p.tallas.reduce((s,t)=>s+t.stock,0), unica = p.tallas.length===1;
   if (unica && !sel[p.id]) sel[p.id] = p.tallas[0].talla;
@@ -294,7 +367,8 @@ function tarjeta(p){
     const a = aviso && aviso.id===p.id && aviso.talla===s ? aviso : null;
     accion = `<div class="notify"><p>${unica ? 'Agotada' : `La talla <b>${esc(s)}</b> está agotada`}. Déjanos tu correo y te avisamos cuando la repongamos.</p>
       ${a && a.ok ? `<p class="ok">Hecho: te escribiremos a ${esc(a.email)}.</p>` :
-      `<form data-aviso="${esc(p.id)}" data-t="${esc(s)}"><input type="email" name="email" required placeholder="tu@correo.com" aria-label="Tu correo" value="${esc(a&&a.email||'')}"><button class="btn" type="submit" ${a&&a.enviando?'disabled':''}>Avísame</button></form>
+      `<form data-aviso="${esc(p.id)}" data-t="${esc(s)}"><input type="email" name="email" required placeholder="tu@correo.com" aria-label="Tu correo" value="${esc(a&&a.email||'')}"><button class="btn" type="submit" ${a&&a.enviando?'disabled':''}>Avísame</button>
+      <label class="chk"><input type="checkbox" name="acepto" required ${a&&a.email?'checked':''}><span>Acepto que CD Physical Train3ing use este correo solo para avisarme de esta reposición. Puedo retirarlo cuando quiera. <a href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a></span></label></form>
       ${a && a.error ? `<p class="err">${esc(a.error)}</p>` : ''}`}</div>`;
   } else {
     accion = `<div class="buy">
@@ -306,12 +380,14 @@ function tarjeta(p){
     <div class="body">
       <div class="top"><h3>${esc(p.prenda)}</h3><span class="price">${euros(p.precio)}</span></div>
       ${p.descripcion ? `<p class="desc">${esc(p.descripcion)}</p>` : ''}
-      ${sizes}${low}${accion}
+      ${guiaLink(p)}${sizes}${low}${accion}
     </div></article>`;
 }
 
 $('filters').addEventListener('click', e=>{ const b=e.target.closest('[data-cat]'); if(!b) return; filtro=b.dataset.cat; pintar(); });
 $('grid').addEventListener('click', e=>{
+  const gb = e.target.closest('[data-guia]');
+  if (gb){ abrirGuia(gb.dataset.guia, gb); return; }
   const sz = e.target.closest('.sz');
   if (sz){ sel[sz.dataset.id] = sz.dataset.t; cant[sz.dataset.id] = 1; if (aviso && aviso.id===sz.dataset.id && !aviso.ok) aviso=null; pintar(); return; }
   const qb = e.target.closest('[data-q]');
@@ -374,6 +450,7 @@ function pintarCarrito(){
       <label>Teléfono <small>Opcional</small><input type="tel" id="telefono" name="telefono" autocomplete="tel"></label>
       <div class="hp" aria-hidden="true"><label>Web<input type="text" name="web" tabindex="-1" autocomplete="off"></label></div>
       <p class="hint">No se cobra nada ahora. Al validar, te enviaremos un correo con el número de cuenta del club y el concepto que debes poner en la transferencia.</p>
+      <p class="legal"><b>Protección de datos.</b> Responsable: CD Physical Train3ing. Finalidad: gestionar tu pedido y contactarte sobre él. Legitimación: tu solicitud de compra. No cedemos tus datos a terceros salvo obligación legal; se guardan en servicios de Google. Puedes ejercer tus derechos de acceso, rectificación, supresión y demás escribiendo a info@physicaltrain3ing.com. Más información en la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</p>
       <p class="err" id="coerr" role="alert"></p>
       <button class="btn go" type="submit" id="validar">Validar compra</button>
     </form>`;

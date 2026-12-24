@@ -12,10 +12,10 @@
  * Cómo se instala: mira la pestaña «Instrucciones» de la hoja.
  */
 
-const HOJA = { productos: 'Productos', pedidos: 'Pedidos', avisos: 'Avisos', config: 'Config' };
+const HOJA = { productos: 'Productos', pedidos: 'Pedidos', avisos: 'Avisos', config: 'Config', guia: 'Guía de tallas' };
 
 // Columnas de «Productos» (1 = A)
-const P = { id: 1, prenda: 2, categoria: 3, precio: 4, talla: 5, stock: 6, foto: 7, descripcion: 8, visible: 9, avisoBajo: 10 };
+const P = { id: 1, prenda: 2, categoria: 3, precio: 4, talla: 5, stock: 6, foto: 7, descripcion: 8, visible: 9, avisoBajo: 10, guiaPdf: 12 };
 // Columnas de «Avisos»
 const A = { fecha: 1, email: 2, nombre: 3, id: 4, prenda: 5, talla: 6, estado: 7, avisado: 8 };
 
@@ -293,15 +293,45 @@ function destinosClub_(cfg) {
 
 function catalogo_() {
   const filas = filasProductos_(hoja_(HOJA.productos)).filter(f => f.visible);
+  const guias = guias_();
   const mapa = new Map();
   filas.forEach(f => {
-    if (!mapa.has(f.id)) mapa.set(f.id, { id: f.id, prenda: f.prenda, categoria: f.categoria, precio: f.precio, foto: f.foto, descripcion: f.descripcion, tallas: [] });
+    if (!mapa.has(f.id)) mapa.set(f.id, { id: f.id, prenda: f.prenda, categoria: f.categoria, precio: f.precio, foto: f.foto, descripcion: f.descripcion, guiaPdf: f.guiaPdf, guia: guias[f.id] || null, tallas: [] });
     const p = mapa.get(f.id);
-    ['prenda', 'categoria', 'foto', 'descripcion'].forEach(k => { if (!p[k] && f[k]) p[k] = f[k]; });
+    ['prenda', 'categoria', 'foto', 'descripcion', 'guiaPdf'].forEach(k => { if (!p[k] && f[k]) p[k] = f[k]; });
     if (!p.precio && f.precio) p.precio = f.precio;
     p.tallas.push({ talla: f.talla, stock: f.stock });
   });
   return Array.from(mapa.values());
+}
+
+/** Lee la pestaña «Guía de tallas»: una fila por medida, una columna por talla. */
+function guias_() {
+  const h = SpreadsheetApp.getActive().getSheetByName(HOJA.guia);
+  if (!h) return {};
+  const v = h.getDataRange().getValues();
+  if (v.length < 2) return {};
+  const cab = v[0].map(x => String(x).trim());
+  let fin = cab.findIndex((x, i) => i >= 3 && /^nota/i.test(x));
+  if (fin < 0) fin = cab.length;
+  const tallas = cab.slice(3, fin);
+  const out = {};
+  for (let i = 1; i < v.length; i++) {
+    const r = v[i], id = String(r[0]).trim(), medida = String(r[2]).trim();
+    if (!id) continue;
+    const g = out[id] || (out[id] = { grupos: [], nota: '' });
+    const nota = fin < cab.length ? String(r[fin] || '').trim() : '';
+    if (nota && !g.nota) g.nota = nota;
+    if (!medida) continue;
+    const nombre = String(r[1]).trim();
+    let grupo = g.grupos.find(x => x.nombre === nombre);
+    if (!grupo) g.grupos.push(grupo = { nombre, tallas: [], medidas: [] });
+    const valores = {};
+    tallas.forEach((t, k) => { const val = r[3 + k]; if (t && val !== '' && val !== null) { valores[t] = val; if (!grupo.tallas.includes(t)) grupo.tallas.push(t); } });
+    grupo.medidas.push({ nombre: medida, valores });
+  }
+  Object.values(out).forEach(g => g.grupos.forEach(gr => gr.tallas.sort((a, b) => tallas.indexOf(a) - tallas.indexOf(b))));
+  return out;
 }
 
 function filasProductos_(hoja) {
@@ -320,7 +350,8 @@ function filasProductos_(hoja) {
       foto: fotoUrl_(String(r[P.foto - 1]).trim()),
       descripcion: String(r[P.descripcion - 1]).trim(),
       visible: !/^no$/i.test(String(r[P.visible - 1]).trim()),
-      avisoBajo: r[P.avisoBajo - 1]
+      avisoBajo: r[P.avisoBajo - 1],
+      guiaPdf: String(r[P.guiaPdf - 1] == null ? '' : r[P.guiaPdf - 1]).trim()
     });
   }
   return out;
