@@ -4,116 +4,130 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tienda del club</title>
-<meta name="claude:search" content="Tienda informativa de la ropa de un club de trail running: catálogo de prendas con foto, tallas disponibles y aviso de últimas unidades, carrito y validación de pedido con pago por transferencia, y botón para pedir aviso cuando se repone una talla agotada. Estilo negro y verde con letra de estarcido. Parecido a una tienda online o catálogo de merchandising.">
+<meta name="claude:search" content="Tienda informativa de la ropa de un club de trail running: catálogo de prendas con foto, tallas disponibles y aviso de últimas unidades, carrito y validación de pedido con pago por transferencia, y botón para pedir aviso cuando se repone una talla agotada. Cabecera negra con el logo centrado, secciones verde salvia y blancas, títulos en Cabin y botones con borde en mayúsculas. Parecido a una tienda online o catálogo de merchandising.">
 <style>
-@font-face{font-family:BSS;font-weight:800;src:url(fonts/big-shoulders-stencil-latin-800-normal.woff2) format('woff2')}
-@font-face{font-family:BSS;font-weight:900;src:url(fonts/big-shoulders-stencil-latin-900-normal.woff2) format('woff2')}
-@font-face{font-family:Mont;font-weight:500;src:url(fonts/montserrat-latin-500-normal.woff2) format('woff2')}
-@font-face{font-family:Mont;font-weight:700;src:url(fonts/montserrat-latin-700-normal.woff2) format('woff2')}
-@font-face{font-family:Mont;font-weight:800;src:url(fonts/montserrat-latin-800-normal.woff2) format('woff2')}
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0f0f);--ink:light-dark(#111111,#f4f4ef);--soft:light-dark(#5d5f57,#a9aba2);--line:light-dark(#e2e3dc,#2c2d29);--panel:light-dark(#f4f4ef,#191a17);--green:#95c31a;--gdeep:light-dark(#4f7500,#b5e04a);--warn:light-dark(#9a1f45,#ff8fb4)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@font-face{font-family:Cabin;font-weight:700;src:url(fonts/cabin-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:Lato;font-weight:400;src:url(fonts/lato-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Lato;font-weight:700;src:url(fonts/lato-latin-700-normal.woff2) format('woff2')}
+:root{color-scheme:light;--black:#030303;--dark:#161616;--sage:#b6cfa1;--moss:#67755b;--leaf:#849c70;--text:#30312e;--soft:#5e5e5e;--light:#f6f6f6;--line:#d9dbd4;--warn:#9a1f45}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 Mont,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{margin:0;line-height:1.05}
+body{margin:0;background:#fff;color:var(--text);font:400 17px/1.6 Lato,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;font-family:Cabin,Arial,sans-serif;font-weight:700;letter-spacing:1px;line-height:1.15;color:var(--dark)}
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
 button,input{font:inherit}
 button{cursor:pointer}
-.btn{font-weight:700;min-height:44px;padding:10px 20px;border-radius:999px;border:2px solid var(--ink);background:var(--ink);color:var(--bg)}
-.btn.go{background:var(--green);border-color:var(--green);color:#111}
-.btn.ghost{background:transparent;color:var(--ink)}
-.btn:disabled{opacity:.4;cursor:default}
-button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--green);outline-offset:2px}
-input[type=text],input[type=email],input[type=tel]{width:100%;min-height:46px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}
+.btn{font:700 14px Lato,Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;min-height:46px;padding:10px 22px;border-radius:4px;border:1px solid var(--dark);background:transparent;color:var(--dark)}
+.btn:hover{background:var(--dark);color:#fff}
+.btn.go{background:var(--dark);color:#fff}
+.btn.go:hover{background:#000}
+.btn.ghost{background:transparent;color:var(--dark)}
+.btn:disabled,.btn:disabled:hover{opacity:.4;cursor:default;background:transparent;color:var(--dark)}
+.btn.go:disabled{background:var(--dark);color:#fff}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+input[type=text],input[type=email],input[type=tel]{width:100%;min-height:48px;padding:10px 12px;border-radius:4px;border:1px solid var(--dark);background:transparent;color:var(--dark);font-size:16px}
+.rule{width:64px;height:1px;background:var(--leaf);margin:18px auto 0;border:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-.bar{position:sticky;top:0;z-index:20;background:#111;color:#f4f4ef;border-bottom:4px solid var(--green)}
-.bar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:68px}
-.bar img{height:44px;width:auto;display:block}
-.bar .brand{display:flex;align-items:center;gap:14px;color:inherit;text-decoration:none}
-.bar .brand span{font:800 13px Mont,sans-serif;letter-spacing:.2em;color:var(--green)}
-.cartbtn{display:flex;align-items:center;gap:10px;background:var(--green);color:#111;border:0;border-radius:999px;min-height:44px;padding:8px 18px 8px 14px;font-weight:800}
-.cartbtn svg{width:22px;height:22px}
-.cartbtn b{background:#111;color:var(--green);border-radius:999px;min-width:26px;height:26px;display:grid;place-items:center;font-size:14px;padding:0 6px}
-.hero{background:#111;color:#f4f4ef}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:28px;align-items:end;padding-block:34px 40px}
-.hero h1{font:900 clamp(52px,9vw,104px)/.95 BSS,Impact,sans-serif}
-.hero h1 em{font-style:normal;color:var(--green)}
-.hero p{color:#d6d6ce;max-width:36em;margin:16px 0 0;font-size:17px}
-.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.steps li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;font-weight:700}
-.steps i{font:900 30px BSS,Impact,sans-serif;font-style:normal;color:#111;background:var(--green);border-radius:10px;width:44px;height:44px;display:grid;place-items:center}
-.demo{margin-top:18px;font-size:13px;color:#a9aba2}
-@media(max-width:760px){.hero .wrap{grid-template-columns:1fr}.bar .brand span{display:none}.filters{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.chip{flex:none}}
+.bar{position:sticky;top:0;z-index:20;background:var(--black);color:#e5e5e5}
+.bar .wrap{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;min-height:84px}
+.bar a.nav{color:#e5e5e5;text-decoration:none;font:700 13px Lato,Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;justify-self:start;padding:12px 0}
+.bar .logo img{height:56px;width:auto;display:block}
+.cartbtn{justify-self:end;display:flex;align-items:center;gap:8px;background:transparent;color:#e5e5e5;border:0;min-height:44px;padding:8px 0;font:700 13px Lato,Arial,sans-serif;letter-spacing:1px;text-transform:uppercase}
+.cartbtn svg{width:20px;height:20px}
+.cartbtn b{background:var(--sage);color:var(--dark);border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center;font-size:13px;padding:0 6px;letter-spacing:0}
+.hero{background:var(--black);color:#e5e5e5;text-align:center;padding:30px 0 64px}
+.hero h1{color:#e5e5e5;font-size:clamp(40px,7vw,76px)}
+.hero p{max-width:36em;margin:18px auto 0;color:#bdbdb8;font-size:18px}
+.demo{margin-top:14px!important;font-size:14px!important;color:#8c8c86!important}
+.intro{background:var(--sage);padding:56px 0;text-align:center}
+.intro h2{font-size:clamp(28px,4vw,38px);text-transform:uppercase}
+.intro .rule{background:var(--dark)}
+.steps{list-style:none;margin:34px auto 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;max-width:960px}
+.steps li{display:grid;gap:6px;justify-items:center;color:var(--dark);font-size:18px}
+.steps i{font:700 44px/1 Cabin,Arial,sans-serif;font-style:normal;color:var(--moss)}
+.marquee{background:var(--sage);border-top:1px solid rgba(0,0,0,.12);overflow:hidden;white-space:nowrap;padding:12px 0}
+.marquee div{display:inline-block;font:700 28px Lato,Arial,sans-serif;color:var(--dark);animation:mq 30s linear infinite}
+.marquee span{padding:0 28px}
+@keyframes mq{to{transform:translateX(-50%)}}
+@media(max-width:760px){.steps{grid-template-columns:1fr}.bar a.nav span{display:none}.bar .logo img{height:46px}.cartbtn .lbl{display:none}}
 </style>
 <header class="bar">
   <div class="wrap">
-    <a class="brand" href="#tienda"><img src="img/logo-dark.png" alt="Physical Trail Run"><span>TIENDA DEL CLUB</span></a>
+    <a class="nav" href="https://physicaltrain3ing.com/">← <span>Web del club</span></a>
+    <a class="logo" href="#tienda" aria-label="Tienda del club"><img src="img/logo-white.png" alt="Physical Trail Run"></a>
     <button class="cartbtn" id="opencart" type="button" aria-label="Abrir carrito">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="miter"><path d="M3 4h3l2.2 11h10.3L21 7H7"/><circle cx="10" cy="19.5" r="1.6" fill="currentColor"/><circle cx="17" cy="19.5" r="1.6" fill="currentColor"/></svg>
-      Carrito <b id="count">0</b>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h3l2.2 11h10.3L21 7H7"/><circle cx="10" cy="19.5" r="1.5" fill="currentColor"/><circle cx="17" cy="19.5" r="1.5" fill="currentColor"/></svg>
+      <span class="lbl">Carrito</span> <b id="count">0</b>
     </button>
   </div>
 </header>
 <section class="hero">
   <div class="wrap">
-    <div>
-      <h1>La ropa <em>del club</em></h1>
-      <p>Consulta las prendas que tenemos en stock, elige tu talla y valida tu pedido. No se paga en la web: te llega un correo con los datos para hacer una transferencia al club.</p>
-      <p class="demo" id="demo">Boceto con prendas de ejemplo: todavía no está conectado a la hoja de cálculo ni envía correos.</p>
-    </div>
+    <h1>Tienda del club</h1>
+    <p>Lleva los colores de CD Physical. Consulta las prendas que tenemos en stock, elige tu talla y valida tu pedido.</p>
+    <p class="demo" id="demo">Boceto con prendas de ejemplo: todavía no está conectado a la hoja de cálculo ni envía correos.</p>
+  </div>
+</section>
+<section class="intro" aria-labelledby="h-como">
+  <div class="wrap">
+    <h2 id="h-como">¿Cómo funciona?</h2>
+    <hr class="rule">
     <ol class="steps">
       <li><i>1</i>Elige prenda y talla</li>
-      <li><i>2</i>Valida tu pedido</li>
-      <li><i>3</i>Paga por transferencia con el concepto que te enviamos</li>
+      <li><i>2</i>Valida tu pedido: no se paga en la web</li>
+      <li><i>3</i>Te llega un correo para pagar por transferencia al club</li>
     </ol>
   </div>
 </section>
+<div class="marquee" aria-hidden="true"><div><span>ROPA PHYSICAL</span><span>ROPA PHYSICAL</span><span>ROPA PHYSICAL</span><span>ROPA PHYSICAL</span><span>ROPA PHYSICAL</span><span>ROPA PHYSICAL</span><span>ROPA PHYSICAL</span><span>ROPA PHYSICAL</span><span>ROPA PHYSICAL</span><span>ROPA PHYSICAL</span><span>ROPA PHYSICAL</span><span>ROPA PHYSICAL</span></div></div>
 
 <style>
-main{padding-block:28px 60px}
-.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
-.chip{min-height:44px;padding:8px 18px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700}
-.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.status{color:var(--soft);font-size:14px;margin:0 0 18px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:22px}
-.card{background:var(--panel);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
-.ph{position:relative;aspect-ratio:1/1;background:light-dark(#e9eae3,#22231f);display:grid;place-items:center}
+main.wrap{padding:60px 20px 72px}
+.head{text-align:center;margin-bottom:26px}
+.head h2{font-size:clamp(28px,4vw,38px);text-transform:uppercase;color:var(--leaf)}
+.filters{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margin-bottom:12px}
+.chip{min-height:44px;padding:8px 2px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--soft);font:700 13px Lato,Arial,sans-serif;letter-spacing:1px;text-transform:uppercase}
+.chip[aria-pressed=true]{color:var(--dark);border-bottom-color:var(--dark)}
+.status{color:var(--soft);font-size:14px;margin:0 0 26px;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:30px 24px}
+.card{display:flex;flex-direction:column;background:#fff}
+.ph{position:relative;aspect-ratio:1/1;background:var(--light);display:grid;place-items:center}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
-.ph svg{width:70%;height:70%}
-.badge{position:absolute;top:12px;left:12px;font:800 13px Mont,sans-serif;padding:5px 12px;border-radius:999px;background:var(--green);color:#111}
-.badge.out{background:#111;color:#f4f4ef}
-.body{padding:16px 18px 18px;display:grid;gap:12px;flex:1;align-content:start}
-.top{display:flex;justify-content:space-between;gap:10px;align-items:start}
-.top h3{font:800 18px/1.25 Mont,sans-serif}
-.price{font:900 30px/1 BSS,Impact,sans-serif;white-space:nowrap}
-.desc{margin:0;color:var(--soft);font-size:14px}
+.ph svg{width:66%;height:66%;color:var(--dark)}
+.badge{position:absolute;top:12px;left:12px;font:700 12px Lato,Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;padding:6px 10px;background:var(--sage);color:var(--dark)}
+.badge.out{background:var(--dark);color:#fff}
+.body{padding:16px 2px 4px;display:grid;gap:12px;flex:1;align-content:start}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.top h3{font-size:20px;letter-spacing:.5px}
+.price{font:700 20px Lato,Arial,sans-serif;color:var(--dark);white-space:nowrap}
+.desc{margin:0;color:var(--soft);font-size:15px}
 .sizes{display:flex;flex-wrap:wrap;gap:8px}
-.sz{min-width:52px;min-height:44px;padding:6px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:800}
-.sz[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
-.sz.out{color:var(--soft);text-decoration:line-through;background:transparent;border-style:dashed}
-.sz.out[aria-pressed=true]{text-decoration:line-through;border-style:solid}
-.low{margin:0;font-weight:700;font-size:14px;color:var(--gdeep);display:flex;gap:8px;align-items:start}
-.low::before{content:"";flex:none;width:10px;height:10px;margin-top:5px;background:var(--green);transform:rotate(45deg)}
+.sz{min-width:50px;min-height:44px;padding:6px 12px;border-radius:4px;border:1px solid var(--line);background:#fff;color:var(--dark);font:700 14px Lato,Arial,sans-serif}
+.sz[aria-pressed=true]{border-color:var(--dark);background:var(--dark);color:#fff}
+.sz.out{color:#9a9a94;text-decoration:line-through;background:var(--light);border-style:dashed}
+.sz.out[aria-pressed=true]{background:#fff;color:var(--dark);border-style:solid;border-color:var(--dark)}
+.low{margin:0;font-weight:700;font-size:15px;color:var(--moss);display:flex;gap:8px;align-items:start}
+.low::before{content:"";flex:none;width:8px;height:8px;margin-top:7px;background:var(--leaf);border-radius:50%}
 .buy{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center}
-.qty{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:999px;background:var(--bg)}
-.qty button{width:44px;height:44px;border:0;background:transparent;color:var(--ink);font-weight:800;font-size:20px}
+.qty{display:flex;align-items:center;border:1px solid var(--line);border-radius:4px;background:#fff}
+.qty button{width:42px;height:44px;border:0;background:transparent;color:var(--dark);font-weight:700;font-size:19px}
 .qty button:disabled{opacity:.3}
-.qty span{min-width:22px;text-align:center;font-weight:800}
+.qty span{min-width:22px;text-align:center;font-weight:700;color:var(--dark)}
 .buy .btn{white-space:nowrap;padding-inline:12px}
-.hint{margin:0;font-size:13px;color:var(--soft)}
-.notify{display:grid;gap:8px;background:var(--bg);border-radius:12px;padding:12px;border:1.5px dashed var(--line)}
-.notify p{margin:0;font-size:14px}
+.hint{margin:0;font-size:14px;color:var(--soft)}
+.notify{display:grid;gap:8px;background:var(--light);padding:14px;border-left:3px solid var(--sage)}
+.notify p{margin:0;font-size:15px}
 .notify form{display:flex;gap:8px;flex-wrap:wrap}
-.notify input{flex:1 1 160px}
-.ok{color:var(--gdeep);font-weight:700}
+.notify input{flex:1 1 160px;background:#fff}
+.ok{color:var(--moss);font-weight:700}
 .err{color:var(--warn);font-weight:700}
 </style>
 <main class="wrap" id="tienda">
+  <div class="head"><h2>Prendas disponibles</h2><hr class="rule"></div>
   <div class="filters" id="filters" role="group" aria-label="Categorías"></div>
   <p class="status" id="status" role="status">Cargando prendas…</p>
   <div class="grid" id="grid"></div>
@@ -122,33 +136,33 @@ main{padding-block:28px 60px}
 <style>
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:30;opacity:0;pointer-events:none;transition:opacity .2s}
 .scrim.on{opacity:1;pointer-events:auto}
-.drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--bg);z-index:31;transform:translateX(100%);transition:transform .25s,visibility .25s;display:flex;flex-direction:column;visibility:hidden}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:#fff;z-index:31;transform:translateX(100%);transition:transform .25s,visibility .25s;display:flex;flex-direction:column;visibility:hidden}
 .drawer.on{transform:none;visibility:visible;box-shadow:-10px 0 40px rgba(0,0,0,.25)}
-.dh{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;background:#111;color:#f4f4ef;border-bottom:4px solid var(--green)}
-.dh h2{font:900 34px BSS,Impact,sans-serif}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;background:var(--black);color:#e5e5e5}
+.dh h2{color:#e5e5e5;font-size:26px;text-transform:uppercase}
 .dh button{background:transparent;color:inherit;border:0;width:44px;height:44px;font-size:26px}
-.db{padding:18px 20px;overflow:auto;flex:1;display:grid;gap:16px;align-content:start}
+.db{padding:20px;overflow:auto;flex:1;display:grid;gap:16px;align-content:start}
 .line{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding-bottom:14px;border-bottom:1px solid var(--line)}
-.line .mini{width:64px;height:64px;border-radius:10px;background:light-dark(#e9eae3,#22231f);display:grid;place-items:center;overflow:hidden}
+.line .mini{width:64px;height:64px;background:var(--light);display:grid;place-items:center;overflow:hidden}
 .line .mini svg{width:80%;height:80%}.line .mini img{width:100%;height:100%;object-fit:cover}
-.line b{display:block;font-size:15px}
+.line b{display:block;font-size:15px;color:var(--dark)}
 .line small{color:var(--soft)}
 .line .qty{margin-top:6px;width:max-content}
 .line .qty button{width:38px;height:38px}
 .line .rm{background:none;border:0;color:var(--soft);text-decoration:underline;min-height:44px;font-size:14px}
-.line .sub{font:900 24px BSS,Impact,sans-serif;text-align:right}
-.total{display:flex;justify-content:space-between;align-items:baseline;font-weight:800}
-.total span:last-child{font:900 40px BSS,Impact,sans-serif}
+.line .sub{font:700 17px Lato,Arial,sans-serif;color:var(--dark);text-align:right}
+.total{display:flex;justify-content:space-between;align-items:baseline;font:700 15px Lato,Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--dark)}
+.total span:last-child{font:700 32px Cabin,Arial,sans-serif;letter-spacing:0}
 .co{display:grid;gap:12px}
-.co label{display:grid;gap:4px;font-weight:700;font-size:15px}
-.co label small{font-weight:500;color:var(--soft)}
+.co label{display:grid;gap:4px;font-weight:700;font-size:15px;color:var(--dark)}
+.co label small{font-weight:400;color:var(--soft)}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .empty{color:var(--soft);text-align:center;padding:30px 0}
-.done{display:grid;gap:14px;text-align:left}
-.done .tick{width:64px;height:64px;border-radius:50%;background:var(--green);display:grid;place-items:center}
-.done h3{font:900 40px BSS,Impact,sans-serif}
-.concept{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--panel);border-radius:12px;padding:12px 14px}
-.concept code{font:800 18px Mont,sans-serif;overflow-wrap:anywhere}
+.done{display:grid;gap:14px}
+.done .tick{width:60px;height:60px;border-radius:50%;background:var(--sage);display:grid;place-items:center}
+.done h3{font-size:30px}
+.concept{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--light);padding:12px 14px;border-left:3px solid var(--sage)}
+.concept code{font:700 18px Lato,Arial,sans-serif;color:var(--dark);overflow-wrap:anywhere}
 </style>
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="h-cart" aria-hidden="true" inert>
@@ -157,14 +171,17 @@ main{padding-block:28px 60px}
 </aside>
 
 <style>
-footer{background:#111;color:#a9aba2;font-size:14px;padding:28px 0 40px}
-footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:center}
-footer img{height:56px;width:auto}
+footer{background:var(--dark);color:#bdbdb8;font-size:14px;padding:40px 0 34px;text-align:center}
+footer h2{color:#fff;font:700 16px Lato,Arial,sans-serif;letter-spacing:1px;text-transform:uppercase}
+footer p{margin:8px 0 0}
+footer .copy{margin-top:26px;padding-top:18px;border-top:1px solid #2c2c2c;font-size:13px;color:#8c8c86}
 </style>
 <footer>
   <div class="wrap">
-    <img src="img/logo-dark.png" alt="Physical Trail Run">
-    <p>Tienda informativa: no se cobra nada en la web. Dudas: <span id="mail">info@physicaltrain3ing.com</span></p>
+    <h2>CD Physical Train3ing</h2>
+    <p>Jerez de la Frontera, Cádiz</p>
+    <p>info@physicaltrain3ing.com</p>
+    <p class="copy">Tienda informativa: no se cobra nada en la web. Los pagos se hacen por transferencia al club.</p>
   </div>
 </footer>
 
@@ -193,7 +210,7 @@ const EJEMPLO = [
 
 /* ---------- dibujos provisionales hasta tener fotos ---------- */
 const S = 'stroke="currentColor" stroke-width="5" stroke-linejoin="miter" stroke-miterlimit="8"';
-const F = 'fill="#95c31a"';
+const F = 'fill="#b6cfa1"';
 const DIB = {
   tee: `<path ${F} ${S} d="M62 40 84 30q16 14 32 0l22 10 34 32-22 22-12-10v96H62V84L50 94 28 72z"/><path ${S} fill="none" d="M84 30q16 22 32 0"/>`,
   tank: `<path ${F} ${S} d="M72 30h14q14 34 28 0h14l4 40q14 12 14 30v80H54v-80q0-18 14-30z"/>`,
