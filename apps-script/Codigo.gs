@@ -347,7 +347,7 @@ function correoComprador_(cfg, p) {
   const html = plantilla_(`Pedido ${p.pedido}`, `
     <p>Hola ${esc_(p.nombre)}:</p>
     <p>Hemos recibido tu pedido de ropa del club. Te reservamos las prendas durante <b>${dias} días</b>. Si en ese plazo no recibimos el pago, el pedido se cancelará automáticamente.</p>
-    ${p.socio ? `<p>Has indicado que eres socio/a del club, así que te hemos aplicado el precio de socio. Lo comprobaremos; si no lo fueras, te pediríamos la diferencia (${euros_(p.sup)} por prenda).</p>` : ''}
+    ${p.socio ? `<p style="background:#fdecef;border-left:3px solid #9a1f45;padding:10px 14px;color:#9a1f45"><b>Atención:</b> has indicado que eres socio/a del club y te hemos aplicado el precio de socio. Lo comprobaremos: si no eres socio/a, se cancelará el pedido.</p>` : ''}
     ${tablaPedido_(p)}
     ${entregaHtml_(p)}
     <h3 style="margin:24px 0 8px">Cómo pagar</h3>
@@ -371,7 +371,7 @@ function correoClub_(cfg, p) {
       <tr><td style="padding:4px 12px 4px 0;color:#666">Correo</td><td>${esc_(p.email)}</td></tr>
       ${p.telefono ? `<tr><td style="padding:4px 12px 4px 0;color:#666">Teléfono</td><td>${esc_(p.telefono)}</td></tr>` : ''}
       <tr><td style="padding:4px 12px 4px 0;color:#666">Concepto</td><td><b>${esc_(p.concepto)}</b></td></tr>
-      <tr><td style="padding:4px 12px 4px 0;color:#666">Socio</td><td><b>${p.socio ? 'Sí: comprueba que lo es antes de dar por bueno el pago' : 'No (precio con +' + euros_(p.sup) + ' por prenda)'}</b></td></tr>
+      <tr><td style="padding:4px 12px 4px 0;color:#666">Socio</td><td><b>${p.socio ? 'Sí: compruébalo. Si no lo es, pon el pedido en «Cancelado» y el stock se devuelve solo' : 'No (precio con +' + euros_(p.sup) + ' por prenda)'}</b></td></tr>
       ${p.domicilio ? `<tr><td style="padding:4px 12px 4px 0;color:#666">Dirección</td><td>${esc_(p.direccionTxt)}</td></tr>` : ''}
     </table>
     ${tablaPedido_(p)}

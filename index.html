@@ -187,6 +187,8 @@ main.wrap{padding:60px 20px 72px}
 .total{display:flex;justify-content:space-between;align-items:baseline;font:700 15px Lato,Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--dark)}
 .total span:last-child{font:700 32px Cabin,Arial,sans-serif;letter-spacing:0}
 .co{display:grid;gap:12px}
+.aviso-socio{margin:-4px 0 0;padding:10px 14px;background:#fdecef;border-left:3px solid var(--warn);color:var(--warn);font-size:14px;font-weight:700}
+.aviso-socio b{color:var(--warn)}
 .socio{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start;background:var(--light);border-left:3px solid var(--sage);padding:12px 14px;cursor:pointer}
 .socio input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--dark)}
 .socio b{display:block;font-size:15px;color:var(--dark)}
@@ -496,7 +498,8 @@ function pintarCarrito(){
         <div class="qty"><button type="button" data-cq="-1" data-i="${i}" aria-label="Una menos" ${l.cantidad<=1?'disabled':''}>−</button><span>${l.cantidad}</span><button type="button" data-cq="1" data-i="${i}" aria-label="Una más" ${l.cantidad>=st?'disabled':''}>+</button></div></div>
       <div><div class="sub">${euros(l.cantidad*precioDe(p))}</div><button type="button" class="rm" data-rm="${i}">Quitar</button></div></div>`; }).join('') +
     `<form class="co" id="checkout" novalidate>
-      <label class="socio"><input type="checkbox" id="socio" name="socio" ${socio?'checked':''}><span><b>Soy socio/a de CD Physical</b><small>Precio de socio. Lo comprobaremos al recibir el pedido. Si no eres socio/a, cada prenda cuesta ${euros(suplemento)} más.</small></span></label>
+      <label class="socio"><input type="checkbox" id="socio" name="socio" ${socio?'checked':''}><span><b>Soy socio/a de CD Physical</b><small>Precio de socio. Si no lo eres, cada prenda cuesta ${euros(suplemento)} más.</small></span></label>
+      ${socio ? `<p class="aviso-socio" role="alert"><b>Atención:</b> comprobaremos que eres socio/a. Si no lo eres, se cancelará el pedido.</p>` : ''}
       ${entrega==='domicilio' && !gratisYa ? `<p class="falta">Te faltan ${euros(falta)} para superar los ${euros(envioCfg.gratisMasDe)} y tener el envío gratis.</p>` : ''}
       ${entrega==='domicilio' && gratisYa ? `<p class="falta">Tu pedido supera los ${euros(envioCfg.gratisMasDe)}: el envío es gratis.</p>` : ''}
       <div class="sum">
