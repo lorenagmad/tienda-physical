@@ -113,6 +113,7 @@ main.wrap{padding:60px 20px 72px}
 .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .top h3{font-size:20px;letter-spacing:.5px}
 .price{font:700 20px Lato,Arial,sans-serif;color:var(--dark);white-space:nowrap}
+.tarifa{margin:-6px 0 0;font-size:13px;color:var(--soft);font-weight:700;letter-spacing:.3px}
 .desc{margin:0;color:var(--soft);font-size:15px}
 .sizes{display:flex;flex-wrap:wrap;gap:8px}
 .sz{min-width:50px;min-height:44px;padding:6px 12px;border-radius:4px;border:1px solid var(--line);background:#fff;color:var(--dark);font:700 14px Lato,Arial,sans-serif}
@@ -186,6 +187,10 @@ main.wrap{padding:60px 20px 72px}
 .total{display:flex;justify-content:space-between;align-items:baseline;font:700 15px Lato,Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--dark)}
 .total span:last-child{font:700 32px Cabin,Arial,sans-serif;letter-spacing:0}
 .co{display:grid;gap:12px}
+.socio{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start;background:var(--light);border-left:3px solid var(--sage);padding:12px 14px;cursor:pointer}
+.socio input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--dark)}
+.socio b{display:block;font-size:15px;color:var(--dark)}
+.socio small{display:block;font-weight:400;color:var(--soft);font-size:13px;line-height:1.45}
 .co fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}
 .co legend{font:700 15px Lato,Arial,sans-serif;color:var(--dark);margin-bottom:6px;padding:0}
 .opt{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:4px;padding:12px 14px;cursor:pointer;font-weight:400!important}
@@ -254,23 +259,31 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const euros = n => (Math.round(n*100)/100).toFixed(2).replace('.', ',').replace(/,00$/, '') + ' €';
 
 /* ---------- prendas de ejemplo (mismas que la hoja) ---------- */
+const T6s = ['XS','S','M','L','XL','2XL'], T5s = ['XS','S','M','L','XL'], TSs = ['S','M','L','XL','2XL'], TPs = ['S','M','L','XL'];
+const z = (t, n) => t.map((x,i)=>[x,n[i]]);
+const D_BAS = 'Camiseta básica ideal para entrenamientos y competiciones de corta distancia.', D_NAD = 'Camiseta de mujer, versión nadadora básica.',
+  D_SUD = 'Sudadera casual para antes y después de las competiciones o para el día a día.', D_TIR = 'Camiseta de tirantes para entrenamientos y competiciones.';
 const EJEMPLO = [
-  {id:'P01', prenda:'Camiseta técnica Physical', categoria:'Camisetas', precio:18, descripcion:'Tejido transpirable con el logo del club en el pecho.', tallas:[['XS',0],['S',4],['M',2],['L',6],['XL',1]]},
-  {id:'P02', prenda:'Camiseta de tirantes', categoria:'Camisetas', precio:16, descripcion:'Corte holgado para los días de calor.', tallas:[['S',3],['M',5],['L',0],['XL',2]]},
-  {id:'P03', prenda:'Sudadera con capucha', categoria:'Sudaderas', precio:32, descripcion:'Algodón grueso, bolsillo canguro.', tallas:[['S',2],['M',4],['L',4],['XL',0]]},
-  {id:'P04', prenda:'Cortavientos trail', categoria:'Chaquetas', precio:45, descripcion:'Ligero, plegable en su propio bolsillo.', tallas:[['S',1],['M',3],['L',2]]},
-  {id:'P05', prenda:'Gorra running', categoria:'Accesorios', precio:14, descripcion:'Visera curva y cierre ajustable.', tallas:[['Única',7]]},
-  {id:'P06', prenda:'Braga de cuello', categoria:'Accesorios', precio:10, descripcion:'Tubular multiusos.', tallas:[['Única',2]]},
-  {id:'P07', prenda:'Calcetines trail', categoria:'Accesorios', precio:9, descripcion:'Refuerzo en talón y puntera.', tallas:[['35-38',5],['39-42',0],['43-46',3]]},
-  {id:'P08', prenda:'Mallas cortas', categoria:'Mallas', precio:22, descripcion:'Con bolsillo trasero para geles.', tallas:[['S',0],['M',0],['L',0]]}
-].map(p => ({...p, foto:'', guia:null, guiaPdf:'', tallas:p.tallas.map(([talla,stock])=>({talla,stock}))}));
+  {id:'P01', prenda:'Camiseta básica blanca', categoria:'Camisetas', precio:25, descripcion:D_BAS, foto:'p01-basica-blanca', tallas:z(T6s,[2,5,6,4,2,1])},
+  {id:'P02', prenda:'Camiseta básica negra', categoria:'Camisetas', precio:25, descripcion:D_BAS, foto:'p02-basica-negra', tallas:z(T6s,[1,4,5,5,3,0])},
+  {id:'P03', prenda:'Camiseta nadadora blanca', categoria:'Camisetas', precio:20, descripcion:D_NAD, foto:'p03-nadadora-blanca', tallas:z(T5s,[2,4,3,2,1])},
+  {id:'P04', prenda:'Camiseta nadadora negra', categoria:'Camisetas', precio:20, descripcion:D_NAD, foto:'p04-nadadora-negra', tallas:z(T5s,[0,3,4,2,1])},
+  {id:'P05', prenda:'Sudadera casual modelo 1', categoria:'Sudaderas', precio:30, descripcion:D_SUD, foto:'p05-sudadera-modelo-1', tallas:z(TSs,[3,4,4,2,1])},
+  {id:'P06', prenda:'Sudadera casual modelo 2', categoria:'Sudaderas', precio:30, descripcion:D_SUD, foto:'p06-sudadera-modelo-2', tallas:z(TSs,[2,3,5,3,0])},
+  {id:'P07', prenda:'Cortavientos con capucha', categoria:'Cortavientos', precio:75, descripcion:'Cortavientos con capucha de máxima calidad, ideal para entrenamientos y competiciones.', foto:'p07-cortavientos', tallas:z(TSs,[1,2,3,2,1])},
+  {id:'P08', prenda:'Camiseta PRO blanca', categoria:'Gama PRO', precio:45, descripcion:'Nuestra gama alta: camiseta con cremallera de máxima calidad, ideal para competir.', foto:'p08-camiseta-pro-blanca', tallas:z(TSs,[2,3,3,2,1])},
+  {id:'P09', prenda:'Pantalón PRO negro', categoria:'Gama PRO', precio:45, descripcion:'Nuestra gama alta: pantalón con cinturón de máxima calidad, ideal para competir.', foto:'p09-pantalon-pro', tallas:z(TPs,[2,4,3,1])},
+  {id:'P10', prenda:'Camiseta PRO tirantes blanca', categoria:'Gama PRO', precio:45, descripcion:D_TIR, foto:'p10-pro-tirantes-blanca', tallas:z(TSs,[1,3,3,2,0])},
+  {id:'P11', prenda:'Camiseta PRO tirantes negra', categoria:'Gama PRO', precio:45, descripcion:D_TIR, foto:'p11-pro-tirantes-negra', tallas:z(TSs,[2,2,4,1,1])}
+].map(p => ({...p, foto:'img/prendas/'+p.foto+'.jpg', guia:null, guiaPdf:'', tallas:p.tallas.map(([talla,stock])=>({talla,stock}))}));
 const T7 = ['XS','S','M','L','XL','2XL','3XL'], T6 = T7.slice(0,6);
 const med = (nombre, tallas, vals) => ({nombre, valores:Object.fromEntries(tallas.map((t,i)=>[t,vals[i]]))});
-Object.assign(EJEMPLO[0], {guiaPdf:'https://www.enequipo.es/mk/CAMISETA%20TRAIL%20RUNNING%20RESISTANT%20AURA.pdf', guia:{nota:'Medidas de la prenda en plano. Tolerancia ±1 cm. Si dudas entre dos tallas, elige la mayor.', grupos:[
+const G_RA = {guiaPdf:'https://www.enequipo.es/mk/CAMISETA%20TRAIL%20RUNNING%20RESISTANT%20AURA.pdf', guia:{nota:'Medidas de la prenda en plano. Tolerancia ±1 cm. Si dudas entre dos tallas, elige la mayor.', grupos:[
   {nombre:'Hombre', tallas:T7, medidas:[med('Pecho',T7,[42,46,50,54,58,62,66]), med('Largo',T7,[68,70,72,74,77,80,84])]},
-  {nombre:'Mujer', tallas:T6, medidas:[med('Pecho',T6,[40,43,46,49,52,55]), med('Largo',T6,[62,63,65,66,66,67]), med('Cintura',T6,[37,40,43,46,49,52]), med('Cadera',T6,[40,44,47,50,53,56])]}]}});
-Object.assign(EJEMPLO[1], {guiaPdf:'https://cdn.shopify.com/s/files/1/0716/5827/5097/files/Guia_Tallas_Camiseta_Aura_Nadadora_263A643M90.pdf?v=1792757334', guia:{nota:'Medidas de la prenda en plano. Tolerancia ±2 cm. Si dudas entre dos tallas, elige la mayor.', grupos:[
-  {nombre:'Mujer', tallas:T7, medidas:[med('Pecho',T7,[40,43,46,49,52,55,58]), med('Largo',T7,[59,60,61,62,64,65,67]), med('Cintura',T7,[38,41,44,47,50,53,56])]}]}});
+  {nombre:'Mujer', tallas:T6, medidas:[med('Pecho',T6,[40,43,46,49,52,55]), med('Largo',T6,[62,63,65,66,66,67])]}]}};
+const G_NA = {guiaPdf:'https://cdn.shopify.com/s/files/1/0716/5827/5097/files/Guia_Tallas_Camiseta_Aura_Nadadora_263A643M90.pdf?v=1792757334', guia:{nota:'Medidas de la prenda en plano. Tolerancia ±2 cm. Si dudas entre dos tallas, elige la mayor.', grupos:[
+  {nombre:'Mujer', tallas:T7, medidas:[med('Pecho',T7,[40,43,46,49,52,55,58]), med('Largo',T7,[59,60,61,62,64,65,67]), med('Cintura',T7,[38,41,44,47,50,53,56])]}]}};
+[0,1].forEach(i=>Object.assign(EJEMPLO[i], G_RA)); [2,3].forEach(i=>Object.assign(EJEMPLO[i], G_NA));
 
 /* ---------- dibujos provisionales hasta tener fotos ---------- */
 const S = 'stroke="currentColor" stroke-width="5" stroke-linejoin="miter" stroke-miterlimit="8"';
@@ -291,12 +304,13 @@ function dibujo(nombre){
     : /braga|tubular|buff/.test(n) ? 'tube' : /calcet/.test(n) ? 'socks' : /malla|pantal/.test(n) ? 'shorts' : 'tee';
   return `<svg viewBox="0 0 200 200" aria-hidden="true">${DIB[k]}</svg>`;
 }
-const imagen = p => p.foto && /^https:\/\//.test(p.foto)
+const imagen = p => p.foto && (/^https:\/\//.test(p.foto) || /^img\/[\w\/.-]+$/.test(p.foto))
   ? `<img src="${esc(p.foto)}" alt="${esc(p.prenda)}" loading="lazy" onerror="this.replaceWith(document.createRange().createContextualFragment(this.dataset.alt))" data-alt="${esc(dibujo(p.prenda))}">`
   : dibujo(p.prenda);
 
 /* ---------- estado ---------- */
-let envioCfg = {coste:5, gratisMasDe:75}; const entrega = 'domicilio';
+let envioCfg = {coste:5, gratisMasDe:75}, suplemento = 5, socio = false; const entrega = 'domicilio';
+const precioDe = p => p.precio + (socio ? 0 : suplemento);
 let productos = [], umbral = 3, filtro = 'Todo', sel = {}, cant = {}, aviso = null, carrito = [], vista = 'carrito', ultimo = null, demoNum = 0;
 const hot = window.claude && window.claude.hot;
 const guardar = () => { try { localStorage.setItem('physical-carrito', JSON.stringify(carrito)); } catch(e){} };
@@ -310,7 +324,7 @@ async function api(datos){
       for (const l of datos.lineas) if (stockDe(l.id,l.talla) < l.cantidad) return {ok:false, error:'Ya no hay stock suficiente de alguna prenda.'};
       datos.lineas.forEach(l=>{ const t = productos.find(p=>p.id===l.id).tallas.find(t=>t.talla===l.talla); t.stock -= l.cantidad; });
       const pedido = 'PHY-' + String(++demoNum).padStart(4,'0');
-      const subtotal = datos.lineas.reduce((s,l)=>s+l.cantidad*productos.find(p=>p.id===l.id).precio,0), envio = costeEnvio(subtotal, datos.entrega);
+      const subtotal = datos.lineas.reduce((s,l)=>s+l.cantidad*(productos.find(p=>p.id===l.id).precio + (datos.socio ? 0 : suplemento)),0), envio = costeEnvio(subtotal, datos.entrega);
       return {ok:true, pedido, concepto:(pedido+' '+datos.nombre).slice(0,35), subtotal, envio, total: subtotal+envio, entrega:datos.entrega, email:datos.email};
     }
     return {ok:true};
@@ -325,7 +339,7 @@ async function cargar(){
     else {
       const r = await fetch(API_URL + '?t=' + Date.now()); const d = await r.json();
       if (!d.ok) throw new Error('respuesta');
-      productos = d.productos; umbral = d.umbral || 3; if (d.envio) envioCfg = d.envio;
+      productos = d.productos; umbral = d.umbral || 3; if (d.envio) envioCfg = d.envio; if (typeof d.suplementoNoSocios === 'number') suplemento = d.suplementoNoSocios;
     }
     // ajustar el carrito si ha bajado el stock
     carrito = carrito.filter(l=>productos.some(p=>p.id===l.id && p.tallas.some(t=>t.talla===l.talla)));
@@ -406,6 +420,7 @@ function tarjeta(p){
     <div class="ph">${imagen(p)}${badge}</div>
     <div class="body">
       <div class="top"><h3>${esc(p.prenda)}</h3><span class="price">${euros(p.precio)}</span></div>
+      <p class="tarifa">Socios ${euros(p.precio)} · No socios ${euros(p.precio + suplemento)}</p>
       ${p.descripcion ? `<p class="desc">${esc(p.descripcion)}</p>` : ''}
       ${guiaLink(p)}${sizes}${low}${accion}
     </div></article>`;
@@ -472,15 +487,16 @@ function pintarCarrito(){
     return;
   }
   if (!carrito.length){ body.innerHTML = '<p class="empty">Tu carrito está vacío.<br>Elige una prenda y una talla para empezar.</p>'; return; }
-  const subtotal = carrito.reduce((s,l)=>s+l.cantidad*(productos.find(p=>p.id===l.id)||{precio:0}).precio,0);
+  const subtotal = carrito.reduce((s,l)=>{ const p = productos.find(x=>x.id===l.id); return s + (p ? l.cantidad*precioDe(p) : 0); },0);
   const envio = costeEnvio(subtotal, entrega), total = subtotal + envio, falta = envioCfg.gratisMasDe - subtotal;
   const gratisYa = subtotal > envioCfg.gratisMasDe;
   body.innerHTML = carrito.map((l,i)=>{ const p = productos.find(x=>x.id===l.id); if (!p) return ''; const st = stockDe(l.id,l.talla);
     return `<div class="line"><div class="mini">${imagen(p)}</div>
-      <div><b>${esc(p.prenda)}</b><small>Talla ${esc(l.talla)} · ${euros(p.precio)}</small>
+      <div><b>${esc(p.prenda)}</b><small>Talla ${esc(l.talla)} · ${euros(precioDe(p))}</small>
         <div class="qty"><button type="button" data-cq="-1" data-i="${i}" aria-label="Una menos" ${l.cantidad<=1?'disabled':''}>−</button><span>${l.cantidad}</span><button type="button" data-cq="1" data-i="${i}" aria-label="Una más" ${l.cantidad>=st?'disabled':''}>+</button></div></div>
-      <div><div class="sub">${euros(l.cantidad*p.precio)}</div><button type="button" class="rm" data-rm="${i}">Quitar</button></div></div>`; }).join('') +
+      <div><div class="sub">${euros(l.cantidad*precioDe(p))}</div><button type="button" class="rm" data-rm="${i}">Quitar</button></div></div>`; }).join('') +
     `<form class="co" id="checkout" novalidate>
+      <label class="socio"><input type="checkbox" id="socio" name="socio" ${socio?'checked':''}><span><b>Soy socio/a de CD Physical</b><small>Precio de socio. Lo comprobaremos al recibir el pedido. Si no eres socio/a, cada prenda cuesta ${euros(suplemento)} más.</small></span></label>
       ${entrega==='domicilio' && !gratisYa ? `<p class="falta">Te faltan ${euros(falta)} para superar los ${euros(envioCfg.gratisMasDe)} y tener el envío gratis.</p>` : ''}
       ${entrega==='domicilio' && gratisYa ? `<p class="falta">Tu pedido supera los ${euros(envioCfg.gratisMasDe)}: el envío es gratis.</p>` : ''}
       <div class="sum">
@@ -507,8 +523,9 @@ function pintarCarrito(){
 }
 let formGuardado = null;
 const CAMPOS = ['nombre','email','telefono','direccion','cp','localidad','provincia'];
-const leerForm = () => { const o = Object.assign({}, formGuardado || {}); CAMPOS.forEach(k=>{ if ($(k)) o[k] = $(k).value; }); o.entrega = entrega; return o; };
+const leerForm = () => { const o = Object.assign({}, formGuardado || {}); CAMPOS.forEach(k=>{ if ($(k)) o[k] = $(k).value; }); o.entrega = entrega; o.socio = socio; return o; };
 $('cartbody').addEventListener('input', e=>{ if (e.target.form && e.target.form.id==='checkout' && e.target.name!=='entrega'){ formGuardado = leerForm(); } });
+$('cartbody').addEventListener('change', e=>{ if (e.target.id!=='socio') return; formGuardado = leerForm(); socio = e.target.checked; pintarCarrito(); pintar(); const c = $('socio'); if (c) c.focus(); });
 $('cartbody').addEventListener('click', async e=>{
   const cq = e.target.closest('[data-cq]');
   if (cq){ const l = carrito[+cq.dataset.i]; l.cantidad = Math.max(1, Math.min(stockDe(l.id,l.talla), l.cantidad + +cq.dataset.cq)); guardar(); pintarCarrito(); pintar(); return; }
@@ -530,9 +547,9 @@ $('cartbody').addEventListener('submit', async e=>{
   }
   err.textContent=''; $('validar').disabled = true; $('validar').textContent = 'Enviando…';
   try {
-    const r = await api({accion:'pedido', nombre, email, telefono:f.telefono.value.trim(), web:f.web.value, entrega, ...dir, lineas:carrito.map(l=>({id:l.id, talla:l.talla, cantidad:l.cantidad}))});
+    const r = await api({accion:'pedido', nombre, email, telefono:f.telefono.value.trim(), web:f.web.value, entrega, socio, ...dir, lineas:carrito.map(l=>({id:l.id, talla:l.talla, cantidad:l.cantidad}))});
     if (!r.ok){ err.textContent = r.error || 'No se ha podido registrar el pedido.'; $('validar').disabled=false; $('validar').textContent='Validar compra'; if (r.recargar) cargar(); return; }
-    ultimo = r; vista = 'hecho'; carrito = []; formGuardado = null; guardar(); pintar(); pintarCarrito();
+    ultimo = r; ultimo.socio = socio; vista = 'hecho'; carrito = []; formGuardado = null; guardar(); pintar(); pintarCarrito();
     if (!DEMO) cargar();
   } catch(x){ err.textContent='Sin conexión. Inténtalo de nuevo.'; $('validar').disabled=false; $('validar').textContent='Validar compra'; }
 });
@@ -541,7 +558,7 @@ $('cartbody').addEventListener('submit', async e=>{
 if (!DEMO) $('demo').hidden = true;
 function start(d){
   try { carrito = JSON.parse(localStorage.getItem('physical-carrito') || '[]'); } catch(e){ carrito = []; }
-  if (d && d.carrito) { carrito = d.carrito; sel = d.sel || {}; formGuardado = d.form || null; }
+  if (d && d.carrito) { carrito = d.carrito; sel = d.sel || {}; formGuardado = d.form || null; socio = !!(formGuardado && formGuardado.socio); }
   cargar();
   setInterval(cargar, REFRESCO_MIN*60*1000);
   document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState==='visible') cargar(); });
