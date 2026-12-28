@@ -393,7 +393,7 @@ function tarjeta(p){
   if (s && st===0){
     const a = aviso && aviso.id===p.id && aviso.talla===s ? aviso : null;
     accion = `<div class="notify"><p>${unica ? 'Agotada' : `La talla <b>${esc(s)}</b> está agotada`}. Déjanos tu correo y te avisamos cuando la repongamos.</p>
-      ${a && a.ok ? `<p class="ok">Hecho: te escribiremos a ${esc(a.email)}.</p>` :
+      ${a && a.ok ? `<p class="ok">Hecho. Te hemos enviado un correo de confirmación a ${esc(a.email)} y te escribiremos cuando se reponga.</p>` :
       `<form data-aviso="${esc(p.id)}" data-t="${esc(s)}"><input type="email" name="email" required placeholder="tu@correo.com" aria-label="Tu correo" value="${esc(a&&a.email||'')}"><button class="btn" type="submit" ${a&&a.enviando?'disabled':''}>Avísame</button>
       <label class="chk"><input type="checkbox" name="acepto" required ${a&&a.email?'checked':''}><span>Acepto que CD Physical Train3ing use este correo solo para avisarme de esta reposición. Puedo retirarlo cuando quiera. <a href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a></span></label></form>
       ${a && a.error ? `<p class="err">${esc(a.error)}</p>` : ''}`}</div>`;

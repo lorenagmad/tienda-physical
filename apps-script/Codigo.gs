@@ -105,12 +105,12 @@ function registrarPedido_(d) {
     pedido = String(cfg['Prefijo de pedido'] || 'PHY') + '-' + String(num).padStart(4, '0');
     const concepto = (pedido + ' ' + nombre).slice(0, 35);
 
-    hoja_(HOJA.pedidos).appendRow([
-      new Date(), pedido, nombre, email, telefono,
-      detalle.map(x => `${x.cantidad} × ${x.fila.prenda} (${x.fila.talla})`).join('\n'),
-      unidades, total, concepto, 'Pendiente de pago', '',
-      domicilio ? 'Envío a domicilio' : 'Recogida en el club', direccionTxt, envio
-    ]);
+    anadirPedido_({
+      'Fecha': new Date(), 'Pedido': pedido, 'Nombre': nombre, 'Email': email, 'Teléfono': telefono,
+      'Prendas': detalle.map(x => `${x.cantidad} × ${x.fila.prenda} (${x.fila.talla})`).join('\n'),
+      'Unidades': unidades, 'Total (€)': total, 'Concepto de la transferencia': concepto,
+      'Estado': 'Pendiente de pago', 'Notas': '', 'Dirección de envío': direccionTxt
+    });
     SpreadsheetApp.flush();
 
     const ent = { domicilio, direccionTxt, subtotal, envio };
@@ -136,7 +136,15 @@ function registrarAviso_(d) {
   const hoja = hoja_(HOJA.avisos);
   const ya = hoja.getDataRange().getValues().slice(1).some(r =>
     String(r[A.email - 1]).toLowerCase() === email && String(r[A.id - 1]) === f.id && String(r[A.talla - 1]) === f.talla && r[A.estado - 1] === 'Pendiente');
-  if (!ya) hoja.appendRow([new Date(), email, nombre, f.id, f.prenda, f.talla, 'Pendiente', '']);
+  if (!ya) {
+    hoja.appendRow([new Date(), email, nombre, f.id, f.prenda, f.talla, 'Pendiente', '']);
+    const cfg = leerConfig_();
+    enviar_(cfg, email, `Te avisaremos: ${f.prenda} (talla ${f.talla})`,
+      plantilla_('Solicitud de aviso recibida', `<p>Hola${nombre ? ' ' + esc_(nombre) : ''}:</p>
+        <p>Hemos recibido tu solicitud para que te avisemos cuando vuelva a haber <b>${esc_(f.prenda)}</b> en talla <b>${esc_(f.talla)}</b>.</p>
+        <p>Ten en cuenta que las prendas se reponen según las solicitudes recibidas: cuando haya un número de peticiones asumible para gestionar el pedido al fabricante, se llevará a cabo la reposición.</p>
+        <p>Te enviaremos un correo en cuanto vuelva a haber stock.</p>`));
+  }
   return { ok: true };
 }
 
@@ -190,7 +198,9 @@ function revisarStockBajo() {
 
 /** Se ejecuta al editar la hoja (disparador instalable creado por configurar). */
 function alEditar(e) {
-  if (e && e.range && e.range.getSheet().getName() !== HOJA.productos) return;
+  const nombreHoja = e && e.range ? e.range.getSheet().getName() : HOJA.productos;
+  if (nombreHoja === HOJA.pedidos) { try { cancelacionManual_(e); } catch (err) { console.error('Cancelación: ' + err); } return; }
+  if (nombreHoja !== HOJA.productos) return;
   try { revisarStockBajo(); } catch (err) { console.error('Stock bajo: ' + err); }
   try { revisarAvisos(); } catch (err) { console.error('Avisos: ' + err); }
 }
@@ -199,6 +209,7 @@ function alEditar(e) {
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Tienda')
     .addItem('Enviar avisos de reposición ahora', 'revisarTodo')
+    .addItem('Cancelar pedidos sin pagar fuera de plazo', 'cancelarCaducados')
     .addItem('Enviar correo de prueba', 'probarCorreo')
     .addItem('Instalar o reparar los disparadores', 'configurar')
     .addToUi();
@@ -210,12 +221,102 @@ function avisosDeVezEnCuando_() {
     const cache = CacheService.getScriptCache();
     if (cache.get('avisos')) return;
     cache.put('avisos', '1', 120);
+    cancelarCaducados();
     revisarAvisos();
   } catch (err) { console.error('Avisos desde la web: ' + err); }
 }
 
 /** Revisión periódica por si se cambia el stock sin editar a mano (importaciones, móvil sin conexión…). */
-function revisarTodo() { alEditar(null); }
+function revisarTodo() {
+  try { cancelarCaducados(); } catch (err) { console.error('Caducados: ' + err); }
+  alEditar(null);
+}
+
+/* ------------------------------------------------------------------ */
+/* Pedidos: columnas por su título y cancelaciones                    */
+/* ------------------------------------------------------------------ */
+
+const COLS_PEDIDO = ['Fecha', 'Pedido', 'Nombre', 'Email', 'Teléfono', 'Prendas', 'Unidades', 'Total (€)', 'Concepto de la transferencia', 'Estado', 'Notas', 'Dirección de envío'];
+
+/** Columnas de «Pedidos» según el título de la fila 1. Si falta alguna, la añade al final. */
+function colsPedidos_(h) {
+  let cab = h.getRange(1, 1, 1, Math.max(1, h.getLastColumn())).getValues()[0].map(x => norm_(x));
+  const map = {};
+  COLS_PEDIDO.forEach(t => {
+    let i = cab.indexOf(norm_(t));
+    if (i < 0) { i = cab.length; h.getRange(1, i + 1).setValue(t); cab.push(norm_(t)); }
+    map[t] = i + 1;
+  });
+  map._ancho = cab.length;
+  return map;
+}
+
+function anadirPedido_(datos) {
+  const h = hoja_(HOJA.pedidos), c = colsPedidos_(h);
+  const fila = new Array(c._ancho).fill('');
+  Object.keys(datos).forEach(k => { if (c[k]) fila[c[k] - 1] = datos[k]; });
+  h.appendRow(fila);
+}
+
+/** Devuelve al stock las prendas de un pedido (lee la columna «Prendas»: «2 × Prenda (Talla)»). */
+function devolverStock_(prendasTxt) {
+  const hoja = hoja_(HOJA.productos), filas = filasProductos_(hoja), hechas = [];
+  String(prendasTxt || '').split('\n').forEach(l => {
+    const m = l.trim().match(/^(\d+)\s*[×x]\s*(.+)\s*\(([^()]+)\)$/);
+    if (!m) return;
+    const f = filas.find(r => norm_(r.prenda) === norm_(m[2]) && norm_(r.talla) === norm_(m[3]));
+    if (!f) return;
+    f.stock += Number(m[1]);
+    hoja.getRange(f.n, P.stock).setValue(f.stock);
+    hechas.push(`${m[1]} × ${f.prenda} (${f.talla})`);
+  });
+  return hechas;
+}
+
+/** Cancela los pedidos «Pendiente de pago» con más días que el plazo, devuelve el stock y avisa. */
+function cancelarCaducados() {
+  const cfg = leerConfig_(), dias = Number(cfg['Plazo de pago (días)']) || 5;
+  const h = hoja_(HOJA.pedidos), c = colsPedidos_(h), v = h.getDataRange().getValues();
+  const limite = Date.now() - dias * 864e5, canceladas = [];
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    for (let i = 1; i < v.length; i++) {
+      const r = v[i], fecha = r[c['Fecha'] - 1];
+      if (norm_(r[c['Estado'] - 1]) !== 'PENDIENTE DE PAGO' || !(fecha instanceof Date) || fecha.getTime() > limite) continue;
+      const notas = String(r[c['Notas'] - 1] || '');
+      const devueltas = /stock devuelto/i.test(notas) ? [] : devolverStock_(r[c['Prendas'] - 1]);
+      h.getRange(i + 1, c['Estado']).setValue('Cancelado');
+      h.getRange(i + 1, c['Notas']).setValue((notas ? notas + '\n' : '') + `Cancelado automáticamente el ${Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy')}: sin pago en ${dias} días. Stock devuelto.`);
+      canceladas.push({ pedido: r[c['Pedido'] - 1], nombre: r[c['Nombre'] - 1], email: r[c['Email'] - 1], prendas: r[c['Prendas'] - 1], total: Number(r[c['Total (€)'] - 1]) || 0, devueltas });
+    }
+  } finally { lock.releaseLock(); }
+  if (!canceladas.length) return;
+  canceladas.forEach(p => {
+    if (!emailValido_(String(p.email))) return;
+    enviar_(cfg, p.email, `Pedido ${p.pedido} cancelado`, plantilla_(`Pedido ${p.pedido} cancelado`, `
+      <p>Hola ${esc_(p.nombre)}:</p>
+      <p>No hemos recibido el pago de tu pedido <b>${esc_(p.pedido)}</b> en el plazo de ${dias} días, así que lo hemos cancelado y las prendas vuelven a estar disponibles.</p>
+      <p>Si ya hiciste la transferencia o se trata de un error, responde a este correo y lo revisamos.</p>`));
+  });
+  enviar_(cfg, destinosClub_(cfg), `Pedidos cancelados por falta de pago: ${canceladas.length}`, plantilla_('Pedidos cancelados', `
+    <p>Estos pedidos llevaban más de ${dias} días pendientes de pago y se han cancelado. Su stock se ha devuelto a la hoja:</p>
+    <ul>${canceladas.map(p => `<li><b>${esc_(p.pedido)}</b> · ${esc_(p.nombre)} · ${euros_(p.total)}<br>${esc_(String(p.prendas)).replace(/\n/g, ', ')}</li>`).join('')}</ul>`));
+  revisarStockBajo();
+  revisarAvisos();
+}
+
+/** Si alguien cambia a mano un pedido a «Cancelado», devuelve su stock una sola vez. */
+function cancelacionManual_(e) {
+  if (!e || !e.range || e.range.getNumRows() !== 1) return;
+  const h = e.range.getSheet(), c = colsPedidos_(h), fila = e.range.getRow();
+  if (fila < 2 || e.range.getColumn() !== c['Estado'] || norm_(e.value) !== 'CANCELADO') return;
+  const notas = String(h.getRange(fila, c['Notas']).getValue() || '');
+  if (/stock devuelto/i.test(notas)) return;
+  const devueltas = devolverStock_(h.getRange(fila, c['Prendas']).getValue());
+  h.getRange(fila, c['Notas']).setValue((notas ? notas + '\n' : '') + `Cancelado a mano el ${Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy')}. Stock devuelto: ${devueltas.join(', ') || 'nada'}.`);
+  revisarStockBajo();
+  revisarAvisos();
+}
 
 /** EJECUTA ESTA FUNCIÓN UNA VEZ después de pegar el código: crea los disparadores y pide permisos. */
 function configurar() {
@@ -243,7 +344,7 @@ function correoComprador_(cfg, p) {
   const dias = Number(cfg['Plazo de pago (días)']) || 5;
   const html = plantilla_(`Pedido ${p.pedido}`, `
     <p>Hola ${esc_(p.nombre)}:</p>
-    <p>Hemos recibido tu pedido de ropa del club. Te reservamos las prendas durante <b>${dias} días</b>.</p>
+    <p>Hemos recibido tu pedido de ropa del club. Te reservamos las prendas durante <b>${dias} días</b>. Si en ese plazo no recibimos el pago, el pedido se cancelará automáticamente.</p>
     ${tablaPedido_(p)}
     ${entregaHtml_(p)}
     <h3 style="margin:24px 0 8px">Cómo pagar</h3>
@@ -267,7 +368,6 @@ function correoClub_(cfg, p) {
       <tr><td style="padding:4px 12px 4px 0;color:#666">Correo</td><td>${esc_(p.email)}</td></tr>
       ${p.telefono ? `<tr><td style="padding:4px 12px 4px 0;color:#666">Teléfono</td><td>${esc_(p.telefono)}</td></tr>` : ''}
       <tr><td style="padding:4px 12px 4px 0;color:#666">Concepto</td><td><b>${esc_(p.concepto)}</b></td></tr>
-      <tr><td style="padding:4px 12px 4px 0;color:#666">Entrega</td><td><b>${p.domicilio ? 'Envío a domicilio' : 'Recogida en el club'}</b></td></tr>
       ${p.domicilio ? `<tr><td style="padding:4px 12px 4px 0;color:#666">Dirección</td><td>${esc_(p.direccionTxt)}</td></tr>` : ''}
     </table>
     ${tablaPedido_(p)}
