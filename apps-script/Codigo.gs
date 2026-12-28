@@ -31,7 +31,6 @@ function doGet() {
     actualizado: new Date().toISOString(),
     umbral: umbral_(cfg),
     envio: envio_(cfg),
-    suplementoNoSocios: suplemento_(cfg),
     productos: catalogo_()
   });
 }
@@ -70,7 +69,6 @@ function registrarPedido_(d) {
 
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
-  const socio = d.socio === true;
   let pedido, total = 0, subtotal = 0, envio = 0, unidades = 0, detalle = [], afectadas = [];
   const cfg = leerConfig_();
   try {
@@ -82,7 +80,7 @@ function registrarPedido_(d) {
       const f = filas.find(r => r.id === String(l.id).trim() && r.talla === String(l.talla).trim() && r.visible);
       if (!f) { faltan.push(`${l.id} talla ${l.talla}`); return; }
       if (f.stock < cant) { faltan.push(`${f.prenda} talla ${f.talla} (quedan ${f.stock})`); return; }
-      detalle.push({ fila: f, cantidad: cant, precio: f.precio + (socio ? 0 : suplemento_(cfg)) });
+      detalle.push({ fila: f, cantidad: cant, precio: f.precio });
     });
     if (faltan.length) return { ok: false, error: 'Ya no hay stock suficiente de: ' + faltan.join(', ') + '. Actualiza tu carrito.', recargar: true };
 
@@ -111,11 +109,11 @@ function registrarPedido_(d) {
       'Fecha': new Date(), 'Pedido': pedido, 'Nombre': nombre, 'Email': email, 'Teléfono': telefono,
       'Prendas': detalle.map(x => `${x.cantidad} × ${x.fila.prenda} (${x.fila.talla})`).join('\n'),
       'Unidades': unidades, 'Total (€)': total, 'Concepto de la transferencia': concepto,
-      'Estado': 'Pendiente de pago', 'Notas': '', 'Dirección de envío': direccionTxt, 'Socio': socio ? 'Sí (a comprobar)' : 'No'
+      'Estado': 'Pendiente de pago', 'Notas': '', 'Dirección de envío': direccionTxt
     });
     SpreadsheetApp.flush();
 
-    const ent = { domicilio, direccionTxt, subtotal, envio, socio, sup: suplemento_(cfg) };
+    const ent = { domicilio, direccionTxt, subtotal, envio };
     correoComprador_(cfg, Object.assign({ pedido, nombre, email, detalle, total, concepto }, ent));
     correoClub_(cfg, Object.assign({ pedido, nombre, email, telefono, detalle, total, concepto }, ent));
     d._concepto = concepto;
@@ -238,7 +236,7 @@ function revisarTodo() {
 /* Pedidos: columnas por su título y cancelaciones                    */
 /* ------------------------------------------------------------------ */
 
-const COLS_PEDIDO = ['Fecha', 'Pedido', 'Nombre', 'Email', 'Teléfono', 'Prendas', 'Unidades', 'Total (€)', 'Concepto de la transferencia', 'Estado', 'Notas', 'Dirección de envío', 'Socio'];
+const COLS_PEDIDO = ['Fecha', 'Pedido', 'Nombre', 'Email', 'Teléfono', 'Prendas', 'Unidades', 'Total (€)', 'Concepto de la transferencia', 'Estado', 'Notas', 'Dirección de envío'];
 
 /** Columnas de «Pedidos» según el título de la fila 1. Si falta alguna, la añade al final. */
 function colsPedidos_(h) {
@@ -347,7 +345,6 @@ function correoComprador_(cfg, p) {
   const html = plantilla_(`Pedido ${p.pedido}`, `
     <p>Hola ${esc_(p.nombre)}:</p>
     <p>Hemos recibido tu pedido de ropa del club. Te reservamos las prendas durante <b>${dias} días</b>. Si en ese plazo no recibimos el pago, el pedido se cancelará automáticamente.</p>
-    ${p.socio ? `<p style="background:#fdecef;border-left:3px solid #9a1f45;padding:10px 14px;color:#9a1f45"><b>Atención:</b> has indicado que eres socio/a del club y te hemos aplicado el precio de socio. Lo comprobaremos: si no eres socio/a, se cancelará el pedido.</p>` : ''}
     ${tablaPedido_(p)}
     ${entregaHtml_(p)}
     <h3 style="margin:24px 0 8px">Cómo pagar</h3>
@@ -371,7 +368,6 @@ function correoClub_(cfg, p) {
       <tr><td style="padding:4px 12px 4px 0;color:#666">Correo</td><td>${esc_(p.email)}</td></tr>
       ${p.telefono ? `<tr><td style="padding:4px 12px 4px 0;color:#666">Teléfono</td><td>${esc_(p.telefono)}</td></tr>` : ''}
       <tr><td style="padding:4px 12px 4px 0;color:#666">Concepto</td><td><b>${esc_(p.concepto)}</b></td></tr>
-      <tr><td style="padding:4px 12px 4px 0;color:#666">Socio</td><td><b>${p.socio ? 'Sí: compruébalo. Si no lo es, pon el pedido en «Cancelado» y el stock se devuelve solo' : 'No (precio con +' + euros_(p.sup) + ' por prenda)'}</b></td></tr>
       ${p.domicilio ? `<tr><td style="padding:4px 12px 4px 0;color:#666">Dirección</td><td>${esc_(p.direccionTxt)}</td></tr>` : ''}
     </table>
     ${tablaPedido_(p)}
@@ -388,14 +384,13 @@ function entregaHtml_(p) {
 function tablaPedido_(p) {
   const detalle = p.detalle, total = p.total;
   const linea = (txt, val, negrita) => `<tr><td colspan="2" style="padding:${negrita ? 10 : 6}px 10px;${negrita ? 'font-weight:700' : 'color:#555'}">${txt}</td><td style="padding:${negrita ? 10 : 6}px 10px;text-align:right;${negrita ? 'font-weight:700' : 'color:#555'}">${val}</td></tr>`;
-  const tarifa = `<tr><td colspan="3" style="padding:6px 10px;color:#555;font-size:13px">${p.socio ? 'Precio de socio' : 'Precio no socio: incluye ' + euros_(p.sup) + ' por prenda'}</td></tr>`;
   const extra = p.domicilio ? linea('Subtotal', euros_(p.subtotal)) + linea('Envío a domicilio', p.envio ? euros_(p.envio) : 'Gratis') : '';
   const filas = detalle.map(x => `<tr>
       <td style="padding:8px 10px;border-bottom:1px solid #e5e5e0">${x.cantidad} × ${esc_(x.fila.prenda)}</td>
       <td style="padding:8px 10px;border-bottom:1px solid #e5e5e0">Talla ${esc_(x.fila.talla)}</td>
       <td style="padding:8px 10px;border-bottom:1px solid #e5e5e0;text-align:right">${euros_(x.cantidad * x.precio)}</td></tr>`).join('');
   return `<table style="border-collapse:collapse;width:100%;max-width:520px;font-size:15px">${filas}
-    ${tarifa}${extra}${linea('Total', euros_(total), true)}</table>`;
+    ${extra}${linea('Total', euros_(total), true)}</table>`;
 }
 
 function plantilla_(titulo, cuerpo) {
@@ -510,7 +505,6 @@ function guardarConfig_(clave, valor) {
 
 function norm_(v) { return String(v == null ? '' : v).trim().toUpperCase(); }
 /** Tarifa de envío desde «Config» (5 € y gratis en pedidos de más de 75 € si no se indica otra cosa). */
-function suplemento_(cfg) { const v = cfg['Suplemento no socios por prenda (€)']; return (v === '' || v == null || isNaN(Number(v))) ? 5 : Number(v); }
 function envio_(cfg) {
   const n = (v, def) => (v === '' || v == null || isNaN(Number(v))) ? def : Number(v);
   return { coste: n(cfg['Coste de envío a domicilio (€)'], 5), gratisMasDe: n(cfg['Envío gratis en pedidos de más de (€)'], 75) };

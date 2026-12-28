@@ -113,7 +113,6 @@ main.wrap{padding:60px 20px 72px}
 .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .top h3{font-size:20px;letter-spacing:.5px}
 .price{font:700 20px Lato,Arial,sans-serif;color:var(--dark);white-space:nowrap}
-.tarifa{margin:-6px 0 0;font-size:13px;color:var(--soft);font-weight:700;letter-spacing:.3px}
 .desc{margin:0;color:var(--soft);font-size:15px}
 .sizes{display:flex;flex-wrap:wrap;gap:8px}
 .sz{min-width:50px;min-height:44px;padding:6px 12px;border-radius:4px;border:1px solid var(--line);background:#fff;color:var(--dark);font:700 14px Lato,Arial,sans-serif}
@@ -187,12 +186,6 @@ main.wrap{padding:60px 20px 72px}
 .total{display:flex;justify-content:space-between;align-items:baseline;font:700 15px Lato,Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--dark)}
 .total span:last-child{font:700 32px Cabin,Arial,sans-serif;letter-spacing:0}
 .co{display:grid;gap:12px}
-.aviso-socio{margin:-4px 0 0;padding:10px 14px;background:#fdecef;border-left:3px solid var(--warn);color:var(--warn);font-size:14px;font-weight:700}
-.aviso-socio b{color:var(--warn)}
-.socio{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start;background:var(--light);border-left:3px solid var(--sage);padding:12px 14px;cursor:pointer}
-.socio input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--dark)}
-.socio b{display:block;font-size:15px;color:var(--dark)}
-.socio small{display:block;font-weight:400;color:var(--soft);font-size:13px;line-height:1.45}
 .co fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}
 .co legend{font:700 15px Lato,Arial,sans-serif;color:var(--dark);margin-bottom:6px;padding:0}
 .opt{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:4px;padding:12px 14px;cursor:pointer;font-weight:400!important}
@@ -297,8 +290,8 @@ const imagen = p => p.foto && (/^https:\/\//.test(p.foto) || /^img\/[\w\/.-]+$/.
   : dibujo(p.prenda);
 
 /* ---------- estado ---------- */
-let envioCfg = {coste:5, gratisMasDe:75}, suplemento = 5, socio = false; const entrega = 'domicilio';
-const precioDe = p => p.precio + (socio ? 0 : suplemento);
+let envioCfg = {coste:5, gratisMasDe:75}; const entrega = 'domicilio';
+const precioDe = p => p.precio;
 let productos = [], umbral = 3, filtro = 'Todo', sel = {}, cant = {}, aviso = null, carrito = [], vista = 'carrito', ultimo = null, demoNum = 0;
 const hot = window.claude && window.claude.hot;
 const guardar = () => { try { localStorage.setItem('physical-carrito', JSON.stringify(carrito)); } catch(e){} };
@@ -312,7 +305,7 @@ async function api(datos){
       for (const l of datos.lineas) if (stockDe(l.id,l.talla) < l.cantidad) return {ok:false, error:'Ya no hay stock suficiente de alguna prenda.'};
       datos.lineas.forEach(l=>{ const t = productos.find(p=>p.id===l.id).tallas.find(t=>t.talla===l.talla); t.stock -= l.cantidad; });
       const pedido = 'PHY-' + String(++demoNum).padStart(4,'0');
-      const subtotal = datos.lineas.reduce((s,l)=>s+l.cantidad*(productos.find(p=>p.id===l.id).precio + (datos.socio ? 0 : suplemento)),0), envio = costeEnvio(subtotal, datos.entrega);
+      const subtotal = datos.lineas.reduce((s,l)=>s+l.cantidad*productos.find(p=>p.id===l.id).precio,0), envio = costeEnvio(subtotal, datos.entrega);
       return {ok:true, pedido, concepto:(pedido+' '+datos.nombre).slice(0,35), subtotal, envio, total: subtotal+envio, entrega:datos.entrega, email:datos.email};
     }
     return {ok:true};
@@ -327,7 +320,7 @@ async function cargar(){
     else {
       const r = await fetch(API_URL + '?t=' + Date.now()); const d = await r.json();
       if (!d.ok) throw new Error('respuesta');
-      productos = d.productos; umbral = d.umbral || 3; if (d.envio) envioCfg = d.envio; if (typeof d.suplementoNoSocios === 'number') suplemento = d.suplementoNoSocios;
+      productos = d.productos; umbral = d.umbral || 3; if (d.envio) envioCfg = d.envio;
     }
     // ajustar el carrito si ha bajado el stock
     carrito = carrito.filter(l=>productos.some(p=>p.id===l.id && p.tallas.some(t=>t.talla===l.talla)));
@@ -408,7 +401,6 @@ function tarjeta(p){
     <div class="ph">${imagen(p)}${badge}</div>
     <div class="body">
       <div class="top"><h3>${esc(p.prenda)}</h3><span class="price">${euros(p.precio)}</span></div>
-      <p class="tarifa">Socios ${euros(p.precio)} · No socios ${euros(p.precio + suplemento)}</p>
       ${p.descripcion ? `<p class="desc">${esc(p.descripcion)}</p>` : ''}
       ${guiaLink(p)}${sizes}${low}${accion}
     </div></article>`;
@@ -484,8 +476,6 @@ function pintarCarrito(){
         <div class="qty"><button type="button" data-cq="-1" data-i="${i}" aria-label="Una menos" ${l.cantidad<=1?'disabled':''}>−</button><span>${l.cantidad}</span><button type="button" data-cq="1" data-i="${i}" aria-label="Una más" ${l.cantidad>=st?'disabled':''}>+</button></div></div>
       <div><div class="sub">${euros(l.cantidad*precioDe(p))}</div><button type="button" class="rm" data-rm="${i}">Quitar</button></div></div>`; }).join('') +
     `<form class="co" id="checkout" novalidate>
-      <label class="socio"><input type="checkbox" id="socio" name="socio" ${socio?'checked':''}><span><b>Soy socio/a de CD Physical</b><small>Precio de socio. Si no lo eres, cada prenda cuesta ${euros(suplemento)} más.</small></span></label>
-      ${socio ? `<p class="aviso-socio" role="alert"><b>Atención:</b> comprobaremos que eres socio/a. Si no lo eres, se cancelará el pedido.</p>` : ''}
       ${entrega==='domicilio' && !gratisYa ? `<p class="falta">Te faltan ${euros(falta)} para superar los ${euros(envioCfg.gratisMasDe)} y tener el envío gratis.</p>` : ''}
       ${entrega==='domicilio' && gratisYa ? `<p class="falta">Tu pedido supera los ${euros(envioCfg.gratisMasDe)}: el envío es gratis.</p>` : ''}
       <div class="sum">
@@ -512,9 +502,8 @@ function pintarCarrito(){
 }
 let formGuardado = null;
 const CAMPOS = ['nombre','email','telefono','direccion','cp','localidad','provincia'];
-const leerForm = () => { const o = Object.assign({}, formGuardado || {}); CAMPOS.forEach(k=>{ if ($(k)) o[k] = $(k).value; }); o.entrega = entrega; o.socio = socio; return o; };
+const leerForm = () => { const o = Object.assign({}, formGuardado || {}); CAMPOS.forEach(k=>{ if ($(k)) o[k] = $(k).value; }); o.entrega = entrega; return o; };
 $('cartbody').addEventListener('input', e=>{ if (e.target.form && e.target.form.id==='checkout' && e.target.name!=='entrega'){ formGuardado = leerForm(); } });
-$('cartbody').addEventListener('change', e=>{ if (e.target.id!=='socio') return; formGuardado = leerForm(); socio = e.target.checked; pintarCarrito(); pintar(); const c = $('socio'); if (c) c.focus(); });
 $('cartbody').addEventListener('click', async e=>{
   const cq = e.target.closest('[data-cq]');
   if (cq){ const l = carrito[+cq.dataset.i]; l.cantidad = Math.max(1, Math.min(stockDe(l.id,l.talla), l.cantidad + +cq.dataset.cq)); guardar(); pintarCarrito(); pintar(); return; }
@@ -536,9 +525,9 @@ $('cartbody').addEventListener('submit', async e=>{
   }
   err.textContent=''; $('validar').disabled = true; $('validar').textContent = 'Enviando…';
   try {
-    const r = await api({accion:'pedido', nombre, email, telefono:f.telefono.value.trim(), web:f.web.value, entrega, socio, ...dir, lineas:carrito.map(l=>({id:l.id, talla:l.talla, cantidad:l.cantidad}))});
+    const r = await api({accion:'pedido', nombre, email, telefono:f.telefono.value.trim(), web:f.web.value, entrega, ...dir, lineas:carrito.map(l=>({id:l.id, talla:l.talla, cantidad:l.cantidad}))});
     if (!r.ok){ err.textContent = r.error || 'No se ha podido registrar el pedido.'; $('validar').disabled=false; $('validar').textContent='Validar compra'; if (r.recargar) cargar(); return; }
-    ultimo = r; ultimo.socio = socio; vista = 'hecho'; carrito = []; formGuardado = null; guardar(); pintar(); pintarCarrito();
+    ultimo = r; vista = 'hecho'; carrito = []; formGuardado = null; guardar(); pintar(); pintarCarrito();
     if (!DEMO) cargar();
   } catch(x){ err.textContent='Sin conexión. Inténtalo de nuevo.'; $('validar').disabled=false; $('validar').textContent='Validar compra'; }
 });
@@ -547,7 +536,7 @@ $('cartbody').addEventListener('submit', async e=>{
 if (!DEMO) $('demo').hidden = true;
 function start(d){
   try { carrito = JSON.parse(localStorage.getItem('physical-carrito') || '[]'); } catch(e){ carrito = []; }
-  if (d && d.carrito) { carrito = d.carrito; sel = d.sel || {}; formGuardado = d.form || null; socio = !!(formGuardado && formGuardado.socio); }
+  if (d && d.carrito) { carrito = d.carrito; sel = d.sel || {}; formGuardado = d.form || null; }
   cargar();
   setInterval(cargar, REFRESCO_MIN*60*1000);
   document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState==='visible') cargar(); });
