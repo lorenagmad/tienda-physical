@@ -15,6 +15,15 @@
 const HOJA = { productos: 'Productos', pedidos: 'Pedidos', avisos: 'Avisos', config: 'Config', guia: 'Guía de tallas' };
 
 // Columnas de «Productos» (1 = A)
+/** Número tolerante: acepta 25, «25 €», «25,50», «1.234,50 €»… (texto pegado de otra hoja). */
+function num_(v) {
+  if (typeof v === 'number') return v;
+  let t = String(v == null ? '' : v).replace(/[^\d,.\-]/g, '');
+  if (t.indexOf(',') >= 0) t = t.replace(/\./g, '').replace(',', '.');
+  const x = parseFloat(t);
+  return isNaN(x) ? NaN : x;
+}
+
 const P = { id: 1, prenda: 2, categoria: 3, precio: 4, talla: 5, stock: 6, foto: 7, descripcion: 8, visible: 9, avisoBajo: 10, guiaPdf: 12 };
 // Columnas de «Avisos»
 const A = { fecha: 1, email: 2, nombre: 3, id: 4, prenda: 5, talla: 6, estado: 7, avisado: 8 };
@@ -100,7 +109,7 @@ function registrarPedido_(d) {
     envio = domicilio ? (subtotal > tarifa.gratisMasDe ? 0 : tarifa.coste) : 0;
     total = subtotal + envio;
 
-    const num = (Number(cfg['Último número de pedido']) || 0) + 1;
+    const num = (num_(cfg['Último número de pedido']) || 0) + 1;
     guardarConfig_('Último número de pedido', num);
     pedido = String(cfg['Prefijo de pedido'] || 'PHY') + '-' + String(num).padStart(4, '0');
     const concepto = (pedido + ' ' + nombre).slice(0, 35);
@@ -275,7 +284,7 @@ function devolverStock_(prendasTxt) {
 
 /** Cancela los pedidos «Pendiente de pago» con más días que el plazo, devuelve el stock y avisa. */
 function cancelarCaducados() {
-  const cfg = leerConfig_(), dias = Number(cfg['Plazo de pago (días)']) || 5;
+  const cfg = leerConfig_(), dias = num_(cfg['Plazo de pago (días)']) || 5;
   const h = hoja_(HOJA.pedidos), c = colsPedidos_(h), v = h.getDataRange().getValues();
   const limite = Date.now() - dias * 864e5, canceladas = [];
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
@@ -341,7 +350,7 @@ function probarCorreo() {
 /* ------------------------------------------------------------------ */
 
 function correoComprador_(cfg, p) {
-  const dias = Number(cfg['Plazo de pago (días)']) || 5;
+  const dias = num_(cfg['Plazo de pago (días)']) || 5;
   const html = plantilla_(`Pedido ${p.pedido}`, `
     <p>Hola ${esc_(p.nombre)}:</p>
     <p>Hemos recibido tu pedido de ropa del club. Te reservamos las prendas durante <b>${dias} días</b>. Si en ese plazo no recibimos el pago, el pedido se cancelará automáticamente.</p>
@@ -472,9 +481,9 @@ function filasProductos_(hoja) {
       n: i + 1, id,
       prenda: String(r[P.prenda - 1]).trim(),
       categoria: String(r[P.categoria - 1]).trim(),
-      precio: Number(r[P.precio - 1]) || 0,
+      precio: num_(r[P.precio - 1]) || 0,
       talla: String(r[P.talla - 1]).trim() || 'Única',
-      stock: Math.max(0, Math.floor(Number(r[P.stock - 1]) || 0)),
+      stock: Math.max(0, Math.floor(num_(r[P.stock - 1]) || 0)),
       fotos: fotosUrl_(r[P.foto - 1]),
       descripcion: String(r[P.descripcion - 1]).trim(),
       visible: !/^no$/i.test(String(r[P.visible - 1]).trim()),
@@ -512,10 +521,10 @@ function guardarConfig_(clave, valor) {
 function norm_(v) { return String(v == null ? '' : v).trim().toUpperCase(); }
 /** Tarifa de envío desde «Config» (5 € y gratis en pedidos de más de 75 € si no se indica otra cosa). */
 function envio_(cfg) {
-  const n = (v, def) => (v === '' || v == null || isNaN(Number(v))) ? def : Number(v);
+  const n = (v, def) => (v === '' || v == null || isNaN(num_(v))) ? def : num_(v);
   return { coste: n(cfg['Coste de envío a domicilio (€)'], 5), gratisMasDe: n(cfg['Envío gratis en pedidos de más de (€)'], 75) };
 }
-function umbral_(cfg) { return Number(cfg['Umbral de stock bajo']) || 3; }
+function umbral_(cfg) { return num_(cfg['Umbral de stock bajo']) || 3; }
 function hoja_(n) { const h = SpreadsheetApp.getActive().getSheetByName(n); if (!h) throw new Error('Falta la pestaña ' + n); return h; }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function limpiar_(s, max) { return String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, max); }
