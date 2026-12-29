@@ -423,9 +423,10 @@ function catalogo_() {
   const guias = guias_();
   const mapa = new Map();
   filas.forEach(f => {
-    if (!mapa.has(f.id)) mapa.set(f.id, { id: f.id, prenda: f.prenda, categoria: f.categoria, precio: f.precio, foto: f.foto, descripcion: f.descripcion, guiaPdf: f.guiaPdf, guia: guias[f.id] || null, tallas: [] });
+    if (!mapa.has(f.id)) mapa.set(f.id, { id: f.id, prenda: f.prenda, categoria: f.categoria, precio: f.precio, foto: f.fotos[0] || '', fotos: f.fotos, descripcion: f.descripcion, guiaPdf: f.guiaPdf, guia: guias[f.id] || null, tallas: [] });
     const p = mapa.get(f.id);
-    ['prenda', 'categoria', 'foto', 'descripcion', 'guiaPdf'].forEach(k => { if (!p[k] && f[k]) p[k] = f[k]; });
+    ['prenda', 'categoria', 'descripcion', 'guiaPdf'].forEach(k => { if (!p[k] && f[k]) p[k] = f[k]; });
+    if (!p.fotos.length && f.fotos.length) { p.fotos = f.fotos; p.foto = f.fotos[0]; }
     if (!p.precio && f.precio) p.precio = f.precio;
     p.tallas.push({ talla: f.talla, stock: f.stock });
   });
@@ -474,7 +475,7 @@ function filasProductos_(hoja) {
       precio: Number(r[P.precio - 1]) || 0,
       talla: String(r[P.talla - 1]).trim() || 'Única',
       stock: Math.max(0, Math.floor(Number(r[P.stock - 1]) || 0)),
-      foto: fotoUrl_(String(r[P.foto - 1]).trim()),
+      fotos: fotosUrl_(r[P.foto - 1]),
       descripcion: String(r[P.descripcion - 1]).trim(),
       visible: !/^no$/i.test(String(r[P.visible - 1]).trim()),
       avisoBajo: r[P.avisoBajo - 1],
@@ -485,6 +486,11 @@ function filasProductos_(hoja) {
 }
 
 /** Convierte un enlace de Google Drive en una imagen que la web puede mostrar. */
+/** Varias fotos en la misma celda: un enlace por línea (también vale separarlas con comas). */
+function fotosUrl_(v) {
+  return String(v == null ? '' : v).split(/[\n\r,;]+|\s+(?=https?:)/).map(x => fotoUrl_(x.trim())).filter(Boolean);
+}
+
 function fotoUrl_(u) {
   if (!u) return '';
   const m = u.match(/\/d\/([\w-]{20,})/) || u.match(/[?&]id=([\w-]{20,})/);
